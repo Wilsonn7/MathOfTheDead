@@ -190,6 +190,7 @@ class GameScreen(
             }
         )
 
+        mathTerminal.attachNumpad(numpad.table)
         hudOverlay.applyTheme(levelTheme)
         mathTerminal.applyTheme(levelTheme)
 
@@ -473,37 +474,25 @@ class GameScreen(
             hudOverlay.stage.addActor(joystick.touchpad)
         }
 
-        // 2. Position Question Box + Adjacent Numpad as a Centered Bottom Group
-        val groupRes = TerminalLayoutHelper.calculateBottomGroup(
+        // 2. Encounter card (question + numpad) docked on the right, below the HUD row
+        val card = TerminalLayoutHelper.calculateRightCard(
             worldWidth = wWidth,
             worldHeight = wHeight,
-            requestedTermWidth = 440f,
-            termHeight = 130f,
-            numpadWidth = numpad.totalWidth,
-            numpadHeight = numpad.totalHeight,
-            safeInsetLeft = safeLeftWorld,
+            cardWidth = com.example.mobiletechnologysolution.ui.MathTerminalPanel.CARD_WIDTH,
             safeInsetRight = safeRightWorld,
-            safeInsetBottom = safeBottomWorld,
-            joystickRightEdge = joystickRightEdge
+            safeInsetBottom = safeBottomWorld
         )
-
-        // Set Question Terminal Panel Position & Size
-        mathTerminal.table.setPosition(groupRes.termX, groupRes.termY)
-        mathTerminal.table.setSize(groupRes.termWidth, groupRes.termHeight)
+        mathTerminal.table.setPosition(card.x, card.y)
+        mathTerminal.table.setSize(card.width, card.height)
         if (!mathTerminal.table.hasParent()) {
             hudOverlay.stage.addActor(mathTerminal.table)
         }
+        numpadX = card.x
+        numpadY = card.y
+        maxNumpadRight = card.x + card.width
 
-        // Set Numpad Position & Size (Docked right next to question box with same bottom margin!)
-        numpadX = groupRes.numpadX
-        numpadY = groupRes.numpadY
-        maxNumpadRight = numpadX + groupRes.numpadWidth
-
-        numpad.table.setPosition(numpadX, numpadY)
-        numpad.table.setSize(groupRes.numpadWidth, groupRes.numpadHeight)
-        if (!numpad.table.hasParent()) {
-            hudOverlay.stage.addActor(numpad.table)
-        }
+        // The joystick fades back while the player is answering
+        joystick.touchpad.color.a = if (inEncounterMode) 0.28f else 1f
     }
 
     override fun show() {
@@ -592,11 +581,19 @@ class GameScreen(
 
                     fppCamera.lookAtTarget(activeZombie.position.x, activeZombie.position.y + 1.5f, activeZombie.position.z)
 
-                    mathTerminal.setQuestion(activeZombie.mathExpression.formattedDisplay, activeZombie.mathExpression.correctAnswer)
+                    mathTerminal.setQuestion(
+                        activeZombie.mathExpression.formattedDisplay,
+                        activeZombie.mathExpression.correctAnswer,
+                        index = activeZombieIndex + 1,
+                        total = activeZombieCount,
+                        topic = if (customSpec != null) "Level kustom" else levelInfo.topic
+                    )
                     mathTerminal.table.isVisible = true
                     mathTerminal.table.touchable = Touchable.enabled
                     numpad.table.isVisible = true
                     numpad.table.touchable = Touchable.enabled
+                    mathTerminal.playEnter()
+                    hudOverlay.showEncounterBanner()
                 }
             }
 
@@ -753,7 +750,7 @@ class GameScreen(
             correctHideTimer -= delta
             if (correctHideTimer <= 0f) {
                 correctHideTimer = 0f
-                if (!inEncounterMode) hideEncounterUi()
+                if (!inEncounterMode) mathTerminal.playExit { if (!inEncounterMode) hideEncounterUi() }
             }
         }
         if (wrongFeedbackTimer > 0f) {

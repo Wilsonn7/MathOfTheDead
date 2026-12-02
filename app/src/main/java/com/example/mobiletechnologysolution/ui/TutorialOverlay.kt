@@ -1,77 +1,110 @@
 package com.example.mobiletechnologysolution.ui
 
 import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.Stage
+import com.badlogic.gdx.scenes.scene2d.Touchable
+import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.Skin
+import com.badlogic.gdx.scenes.scene2d.ui.Stack
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 
 /**
- * Level 1 Tutorial Overlay explaining Joystick movement, Touch Look drag,
- * zombie encounter trigger radius, and Numpad math input using 100% Pure ASCII characters.
+ * Level 1 briefing: three illustrated steps (walk, look, answer) and a single "Siap!" button.
+ * Tapping anywhere after one second also closes it (kept from the old overlay).
  */
-class TutorialOverlay(skin: Skin, val onDismiss: () -> Unit) {
+class TutorialOverlay(private val skin: Skin, val onDismiss: () -> Unit) {
 
+    /** Full-screen root (scrim + card). */
     val table = Table()
-    val gotItBtn: TextButton
-    val skipBtn: TextButton
+    val gotItBtn: TextButton = TextButton("Siap!", skin, "primary")
+    /** The old overlay had a second button doing the same thing; kept as an alias for touch routing. */
+    val skipBtn: TextButton get() = gotItBtn
 
     private var activeTimeSec: Float = 0f
 
     init {
-        table.background = skin.getDrawable("panel-bg")
-        table.pad(20f)
+        table.setFillParent(true)
+        // Tinted background = scrim (actor alpha would also fade the card)
+        table.background = skin.newDrawable("white", Color(0.024f, 0.04f, 0.035f, 0.62f))
+        table.touchable = Touchable.enabled
 
-        val title = Label("MISSION BRIEFING & CONTROLS", skin, "title")
-        title.setColor(1.0f, 0.8f, 0.2f, 1.0f)
-        title.setFontScale(1.4f)
+        val card = Table()
+        card.background = skin.getDrawable("panel-bg")
+        card.pad(32f, 40f, 32f, 40f)
 
-        val step1 = Label("1. JOYSTICK (Bottom Left): Drag to walk forward down the corridor.", skin)
-        val step2 = Label("2. TOUCH LOOK (Right Screen): Drag empty right area to look around.", skin)
-        val step3 = Label("3. ZOMBIE ENCOUNTER: Approach zombies to trigger math terminal lock.", skin)
-        val step4 = Label("4. INPUT ANSWER: Type digits using Numpad or keyboard and press OK.", skin)
-        val step5 = Label("  * Correct Answer = Zombie disintegrates!\n  * Wrong Answer = Take 1 HP damage and zombie lunges!", skin)
-        step5.setColor(1.0f, 0.4f, 0.4f, 1.0f)
+        val head = Table()
+        head.add(Label("CARA BERTAHAN", skin, "h2")).left().expandX()
+        head.add(Label("LEVEL 1 · PERUMAHAN", skin, "label")).right()
+        card.add(head).growX().padBottom(24f).row()
 
-        val buttonsTable = Table()
-        buttonsTable.defaults().pad(6f)
+        val steps = Table()
+        steps.defaults().space(20f).grow().uniform()
+        steps.add(step("1 · Jalan", "Geser lingkaran di kiri bawah untuk berjalan.", joystickArt()))
+        steps.add(step("2 · Lihat sekitar", "Geser layar bagian kanan untuk menengok.", lookArt()))
+        steps.add(step("3 · Jawab soal", "Dekati zombie. Benar: zombie hancur. Salah: nyawa berkurang satu.", answerArt()))
+        card.add(steps).growX().height(300f).row()
 
-        gotItBtn = TextButton("UNDERSTOOD - START SURVIVAL", skin, "green")
         gotItBtn.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) {
                 dismiss()
             }
         })
+        card.add(gotItBtn).right().width(340f).height(UiKit.TOUCH).padTop(24f)
 
-        skipBtn = TextButton("SKIP TUTORIAL [X]", skin)
-        skipBtn.addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                dismiss()
-            }
-        })
+        table.add(card).width(1180f)
 
-        buttonsTable.add(gotItBtn).size(300f, 48f)
-        buttonsTable.add(skipBtn).size(180f, 48f)
-
-        table.add(title).padBottom(15f).row()
-        table.add(step1).left().padBottom(8f).row()
-        table.add(step2).left().padBottom(8f).row()
-        table.add(step3).left().padBottom(8f).row()
-        table.add(step4).left().padBottom(8f).row()
-        table.add(step5).left().padBottom(18f).row()
-        table.add(buttonsTable).center()
-
-        // Fallback tap handler on background table
+        // Fallback: tap anywhere after 1 s
         table.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                if (activeTimeSec >= 1.0f) {
-                    dismiss()
-                }
+                if (activeTimeSec >= 1.0f) dismiss()
             }
         })
+    }
+
+    private fun step(title: String, text: String, art: Actor): Table {
+        val t = Table()
+        t.background = skin.getDrawable("chip-bg")
+        t.pad(22f, 24f, 22f, 24f)
+        t.top().left()
+        t.add(art).size(120f, 110f).left().row()
+        t.add(Label(title, skin, "h3")).left().padTop(12f).row()
+        val body = Label(text, skin, "body-dim")
+        body.setWrap(true)
+        t.add(body).growX().left().padTop(6f)
+        return t
+    }
+
+    private fun joystickArt(): Actor {
+        val st = Stack()
+        val ring = Image(skin.getDrawable("ring")); ring.color = Color(UiPalette.CHALK).also { it.a = 0.6f }
+        val knob = Table(); val dot = Image(skin.getDrawable("dot")); dot.color = Color(UiPalette.CHALK)
+        knob.add(dot).size(44f).padBottom(28f)
+        st.add(ring); st.add(knob)
+        return st
+    }
+
+    private fun lookArt(): Actor {
+        val t = Table()
+        val l = Image(skin.getDrawable("back-icon")); l.color = Color(UiPalette.KUNING)
+        val r = Image(skin.getDrawable("next-icon")); r.color = Color(UiPalette.KUNING)
+        val eye = Image(skin.getDrawable("dot")); eye.color = Color(UiPalette.CHALK)
+        t.add(l).size(44f); t.add(eye).size(36f).pad(0f, 6f, 0f, 6f); t.add(r).size(44f)
+        return t
+    }
+
+    private fun answerArt(): Actor {
+        val t = Table()
+        val skull = Image(skin.getDrawable("skull-icon")); skull.color = Color(UiPalette.CHALK)
+        t.add(skull).size(64f).padRight(12f)
+        t.add(Label("7+5", skin, "stat"))
+        t.add(Label("=12", skin, "stat").also { it.color = Color(UiPalette.KUNING) })
+        return t
     }
 
     fun update(delta: Float) {
@@ -85,12 +118,6 @@ class TutorialOverlay(skin: Skin, val onDismiss: () -> Unit) {
     }
 
     fun showInStage(stage: Stage) {
-        table.setFillParent(false)
-        table.setSize(680f, 380f)
-        table.setPosition(
-            (stage.width - table.width) / 2f,
-            (stage.height - table.height) / 2f
-        )
         stage.addActor(table)
     }
 

@@ -24,6 +24,10 @@ abstract class BaseScreen(val game: MathOfTheDeadGame) : ScreenAdapter() {
     }
 
     val viewport = ExtendViewport(1280f, 720f)
+
+    /** Screens that set this draw the animated moon + skyline behind their UI (with a dark scrim on top). */
+    protected open val useMenuBackground: Boolean = false
+    private var sharedMenuBackground: com.example.mobiletechnologysolution.graphics.MenuBackground? = null
     val stage = Stage(viewport, game.spriteBatch)
     val inputMultiplexer = InputMultiplexer()
 
@@ -76,6 +80,18 @@ abstract class BaseScreen(val game: MathOfTheDeadGame) : ScreenAdapter() {
 
         if (Gdx.input.inputProcessor != inputMultiplexer) {
             Gdx.input.inputProcessor = inputMultiplexer
+        }
+
+        if (useMenuBackground) {
+            try {
+                val bg = sharedMenuBackground ?: com.example.mobiletechnologysolution.graphics.MenuBackground().also { sharedMenuBackground = it }
+                game.spriteBatch.projectionMatrix = viewport.camera.combined
+                game.spriteBatch.begin()
+                bg.updateAndRender(game.spriteBatch, viewport.worldWidth, viewport.worldHeight, delta)
+                game.spriteBatch.end()
+            } catch (e: Throwable) {
+                Gdx.app.error("BaseScreen", "Menu background failed on $screenName", e)
+            }
         }
 
         try {
@@ -144,6 +160,8 @@ abstract class BaseScreen(val game: MathOfTheDeadGame) : ScreenAdapter() {
     }
 
     override fun dispose() {
+        sharedMenuBackground?.dispose()
+        sharedMenuBackground = null
         stage.dispose()
     }
 }

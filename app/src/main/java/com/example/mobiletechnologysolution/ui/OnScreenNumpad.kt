@@ -3,14 +3,25 @@ package com.example.mobiletechnologysolution.ui
 import com.badlogic.gdx.Input
 import com.badlogic.gdx.InputAdapter
 import com.badlogic.gdx.scenes.scene2d.InputEvent
+import com.badlogic.gdx.scenes.scene2d.ui.Button
+import com.badlogic.gdx.scenes.scene2d.ui.Image
+import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.Skin
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 
 /**
- * On-screen touch keypad and physical keyboard input listener using 100% Pure ASCII characters.
- * Computes exact panel dimensions from internal button grid to prevent button or text overflow.
+ * Numpad inside the encounter card, laid out for the right thumb:
+ *
+ *   7 8 9 [hapus]
+ *   4 5 6 [ ± ]
+ *   1 2 3 [JAWAB]
+ *   [  0  ] [JAWAB]
+ *
+ * Keys are ~110 x 92 world units (≈ 59 x 49 dp on a 1080p 450 dpi phone). Keys react on touch-down
+ * (scene2d shows the pressed style immediately); the action fires on release like before.
+ * Physical/Bluetooth keyboards still work through [keyboardInputProcessor].
  */
 class OnScreenNumpad(
     skin: Skin,
@@ -23,76 +34,66 @@ class OnScreenNumpad(
     val table = Table()
     val keyboardInputProcessor = PhysicalKeyboardProcessor()
 
-    // Exact grid dimensions
-    val BTN_WIDTH = 68f
-    val BTN_HEIGHT = 44f
-    val GAP = 4f
-    val PAD = 10f
+    // Kept for older layout code and tests; the card now sizes the keys to fit.
+    val BTN_WIDTH = 110f
+    val BTN_HEIGHT = 92f
+    val GAP = 10f
+    val PAD = 0f
 
-    val totalWidth = (3 * BTN_WIDTH) + (2 * GAP) + (2 * PAD) // 232f
-    val totalHeight = (5 * BTN_HEIGHT) + (4 * GAP) + (2 * PAD) // 256f
+    val totalWidth = (4 * BTN_WIDTH) + (3 * GAP)
+    val totalHeight = (4 * BTN_HEIGHT) + (3 * GAP)
 
     init {
-        table.background = skin.getDrawable("panel-bg")
-        table.pad(PAD)
-        table.defaults().space(GAP).size(BTN_WIDTH, BTN_HEIGHT)
+        val digits = Table()
+        // minSize(0): keys take whatever height the card has left (never their skin min size)
+        digits.defaults().space(GAP).grow().uniform().minSize(0f)
+        for (row in listOf("789", "456", "123")) {
+            for (c in row) digits.add(key(skin, c.toString()) { onDigitTyped(c) })
+            digits.row()
+        }
+        digits.add(key(skin, "0") { onDigitTyped('0') }).colspan(3)
 
-        // Row 1: 7 8 9
-        addButton(skin, "7") { onDigitTyped('7') }
-        addButton(skin, "8") { onDigitTyped('8') }
-        addButton(skin, "9") { onDigitTyped('9') }
-        table.row()
-
-        // Row 2: 4 5 6
-        addButton(skin, "4") { onDigitTyped('4') }
-        addButton(skin, "5") { onDigitTyped('5') }
-        addButton(skin, "6") { onDigitTyped('6') }
-        table.row()
-
-        // Row 3: 1 2 3
-        addButton(skin, "1") { onDigitTyped('1') }
-        addButton(skin, "2") { onDigitTyped('2') }
-        addButton(skin, "3") { onDigitTyped('3') }
-        table.row()
-
-        // Row 4: - 0 DEL
-        val minusBtn = TextButton("-", skin)
-        minusBtn.addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                onMinusToggled()
+        // Right column laid out by hand so "Jawab" is exactly two key rows tall (Table has no rowspan).
+        val sideKeys = mutableListOf<com.badlogic.gdx.scenes.scene2d.Actor>()
+        val side = object : com.badlogic.gdx.scenes.scene2d.ui.WidgetGroup() {
+            override fun layout() {
+                if (sideKeys.size < 3) return
+                val k = (height - 3 * GAP) / 4f
+                sideKeys[0].setBounds(0f, height - k, width, k)
+                sideKeys[1].setBounds(0f, height - 2 * k - GAP, width, k)
+                sideKeys[2].setBounds(0f, 0f, width, 2 * k + GAP)
             }
-        })
-        table.add(minusBtn)
+        }
 
-        addButton(skin, "0") { onDigitTyped('0') }
+        val back = Button(skin.get("key", TextButton.TextButtonStyle::class.java))
+        back.add(Image(skin.getDrawable("bksp-icon"))).size(46f)
+        back.addListener(click { onBackspace() })
 
-        val backBtn = TextButton("DEL", skin)
-        backBtn.addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                onBackspace()
-            }
-        })
-        table.add(backBtn)
-        table.row()
+        val minus = TextButton("±", skin, "key-fn")
+        minus.addListener(click { onMinusToggled() })
 
-        // Row 5: OK (Full-width 3-column span green button)
-        val submitBtn = TextButton("OK", skin, "green")
-        submitBtn.addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                onSubmit()
-            }
-        })
-        table.add(submitBtn).colspan(3).fillX().height(BTN_HEIGHT)
+        val go = Button(skin.get("key-go", TextButton.TextButtonStyle::class.java))
+        go.add(Image(skin.getDrawable("check-ink"))).size(44f).row()
+        go.add(Label("Jawab", skin, "button-small-ink"))
+        go.addListener(click { onSubmit() })
+
+        sideKeys.add(back); sideKeys.add(minus); sideKeys.add(go)
+        side.addActor(back); side.addActor(minus); side.addActor(go)
+
+        table.add(digits).grow().padRight(GAP).minSize(0f)
+        table.add(side).width(BTN_WIDTH).growY().minHeight(0f)
     }
 
-    private fun addButton(skin: Skin, label: String, onClick: () -> Unit) {
-        val btn = TextButton(label, skin)
-        btn.addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                onClick()
-            }
-        })
-        table.add(btn)
+    private fun key(skin: Skin, label: String, onClick: () -> Unit): TextButton {
+        val btn = TextButton(label, skin, "key")
+        btn.addListener(click(onClick))
+        return btn
+    }
+
+    private fun click(onClick: () -> Unit) = object : ClickListener() {
+        override fun clicked(event: InputEvent?, x: Float, y: Float) {
+            onClick()
+        }
     }
 
     /**

@@ -169,6 +169,36 @@ class UIStyleFactory : Disposable {
         skin.add("star-off", createStarDrawable(Color(0.949f, 0.933f, 0.89f, 0.22f)), Drawable::class.java)
         skin.add("check-icon", createCheckDrawable(UiPalette.BENAR), Drawable::class.java)
         skin.add("check-ink", createCheckDrawable(UiPalette.KUNING_INK), Drawable::class.java)
+        skin.add("bksp-icon", createBackspaceDrawable(UiPalette.CHALK_2), Drawable::class.java)
+        // Line icons (white; tint with Image.color). Coordinates in a 0..1 box, y down.
+        val W = 0.075f
+        fun line(name: String, segs: List<FloatArray>, rings: List<FloatArray> = emptyList(), fills: List<FloatArray> = emptyList()) =
+            skin.add(name, strokeIcon(48, segs, rings, fills, W), Drawable::class.java)
+        line("back-icon", listOf(floatArrayOf(0.62f, 0.18f, 0.34f, 0.5f), floatArrayOf(0.34f, 0.5f, 0.62f, 0.82f)))
+        line("next-icon", listOf(floatArrayOf(0.38f, 0.18f, 0.66f, 0.5f), floatArrayOf(0.66f, 0.5f, 0.38f, 0.82f)))
+        line("plus-icon", listOf(floatArrayOf(0.5f, 0.18f, 0.5f, 0.82f), floatArrayOf(0.18f, 0.5f, 0.82f, 0.5f)))
+        line("play-icon", emptyList(), emptyList(), listOf(floatArrayOf(0.3f, 0.16f, 0.3f, 0.84f, 0.84f, 0.5f)))
+        line("home-icon", listOf(floatArrayOf(0.14f, 0.48f, 0.5f, 0.16f), floatArrayOf(0.5f, 0.16f, 0.86f, 0.48f), floatArrayOf(0.24f, 0.42f, 0.24f, 0.84f), floatArrayOf(0.76f, 0.42f, 0.76f, 0.84f), floatArrayOf(0.24f, 0.84f, 0.76f, 0.84f)))
+        line("book-icon", listOf(floatArrayOf(0.16f, 0.2f, 0.16f, 0.8f), floatArrayOf(0.16f, 0.2f, 0.46f, 0.24f), floatArrayOf(0.46f, 0.24f, 0.5f, 0.84f), floatArrayOf(0.16f, 0.8f, 0.5f, 0.84f), floatArrayOf(0.84f, 0.2f, 0.84f, 0.8f), floatArrayOf(0.84f, 0.2f, 0.54f, 0.24f), floatArrayOf(0.54f, 0.24f, 0.5f, 0.84f), floatArrayOf(0.84f, 0.8f, 0.5f, 0.84f)))
+        line("grid-icon", listOf(
+            floatArrayOf(0.16f, 0.16f, 0.44f, 0.16f), floatArrayOf(0.44f, 0.16f, 0.44f, 0.44f), floatArrayOf(0.44f, 0.44f, 0.16f, 0.44f), floatArrayOf(0.16f, 0.44f, 0.16f, 0.16f),
+            floatArrayOf(0.56f, 0.16f, 0.84f, 0.16f), floatArrayOf(0.84f, 0.16f, 0.84f, 0.44f), floatArrayOf(0.84f, 0.44f, 0.56f, 0.44f), floatArrayOf(0.56f, 0.44f, 0.56f, 0.16f),
+            floatArrayOf(0.16f, 0.56f, 0.44f, 0.56f), floatArrayOf(0.44f, 0.56f, 0.44f, 0.84f), floatArrayOf(0.44f, 0.84f, 0.16f, 0.84f), floatArrayOf(0.16f, 0.84f, 0.16f, 0.56f),
+            floatArrayOf(0.7f, 0.56f, 0.7f, 0.84f), floatArrayOf(0.56f, 0.7f, 0.84f, 0.7f)))
+        line("sliders-icon", listOf(floatArrayOf(0.14f, 0.3f, 0.5f, 0.3f), floatArrayOf(0.74f, 0.3f, 0.86f, 0.3f), floatArrayOf(0.14f, 0.7f, 0.26f, 0.7f), floatArrayOf(0.5f, 0.7f, 0.86f, 0.7f)),
+            listOf(floatArrayOf(0.62f, 0.3f, 0.11f), floatArrayOf(0.38f, 0.7f, 0.11f)))
+        line("exit-icon", listOf(floatArrayOf(0.58f, 0.16f, 0.82f, 0.16f), floatArrayOf(0.82f, 0.16f, 0.82f, 0.84f), floatArrayOf(0.82f, 0.84f, 0.58f, 0.84f), floatArrayOf(0.16f, 0.5f, 0.6f, 0.5f), floatArrayOf(0.16f, 0.5f, 0.34f, 0.32f), floatArrayOf(0.16f, 0.5f, 0.34f, 0.68f)))
+        line("search-icon", listOf(floatArrayOf(0.62f, 0.62f, 0.86f, 0.86f)), listOf(floatArrayOf(0.42f, 0.42f, 0.25f)))
+        line("key-icon", listOf(floatArrayOf(0.5f, 0.5f, 0.88f, 0.5f), floatArrayOf(0.74f, 0.5f, 0.74f, 0.66f), floatArrayOf(0.86f, 0.5f, 0.86f, 0.62f)), listOf(floatArrayOf(0.32f, 0.5f, 0.17f)))
+        line("redo-icon", listOf(floatArrayOf(0.78f, 0.14f, 0.78f, 0.36f), floatArrayOf(0.78f, 0.36f, 0.56f, 0.36f)), listOf(floatArrayOf(0.5f, 0.54f, 0.3f, 1f)))
+        line("music-icon", listOf(floatArrayOf(0.38f, 0.72f, 0.38f, 0.2f), floatArrayOf(0.38f, 0.2f, 0.8f, 0.14f), floatArrayOf(0.8f, 0.14f, 0.8f, 0.64f)), emptyList(),
+            listOf(floatArrayOf(-1f, 0.28f, 0.74f, 0.11f), floatArrayOf(-1f, 0.7f, 0.66f, 0.11f)))
+        skin.add("ring", iconDrawable(24, UiPalette.CHALK) { x, y -> edge(kotlin.math.abs(circleDist(x, y, 0.5f, 0.5f, 0.38f)) - 0.07f, 48f) }, Drawable::class.java)
+        skin.add("dot", createCircleDrawable(Color.WHITE, 24), Drawable::class.java)
+        skin.add("chip-danger", roundedPatch(20, UiPalette.CHIP, UiPalette.CHIP, Color(1f, 0.36f, 0.36f, 0.6f), 2), Drawable::class.java)
+        skin.add("pill", roundedPatch(16, Color.CLEAR, Color.CLEAR, UiPalette.LINE, 2), Drawable::class.java)
+        skin.add("tape", createTapeDrawable(), Drawable::class.java)
+        skin.add("tape-label", roundedPatch(8, UiPalette.KUNING, UiPalette.KUNING, null, 0), Drawable::class.java)
 
         fallbackDrawable = createSolidDrawable(Color(0.3f, 0.3f, 0.3f, 0.9f))
         skin.add("fallback", fallbackDrawable, Drawable::class.java)
@@ -190,6 +220,14 @@ class UIStyleFactory : Disposable {
         label("key", keyFont, UiPalette.CHALK)
         label("question", questionFonts[0], UiPalette.CHALK)
         label("answer", questionFonts[0], UiPalette.KUNING)
+        label("question-64", questionFonts[1], UiPalette.CHALK)
+        label("question-56", questionFonts[2], UiPalette.CHALK)
+        label("question-48", questionFonts[3], UiPalette.CHALK)
+        label("button", buttonFont, UiPalette.CHALK)
+        label("button-ink", buttonFont, UiPalette.KUNING_INK)
+        label("button-small-ink", buttonSmallFont, UiPalette.KUNING_INK)
+        label("ok", h3Font, UiPalette.BENAR)
+        label("no", h3Font, UiPalette.SALAH)
 
         // ---------- Slider ----------
         val track = roundedPatch(5, Color(0.949f, 0.933f, 0.89f, 0.16f), Color(0.949f, 0.933f, 0.89f, 0.16f), null, 0)
@@ -491,6 +529,60 @@ class UIStyleFactory : Disposable {
     private fun createCheckDrawable(color: Color) = iconDrawable(44, color) { x, y ->
         val d = min(segDist(x, y, 0.18f, 0.52f, 0.4f, 0.74f, 0.07f), segDist(x, y, 0.4f, 0.74f, 0.84f, 0.26f, 0.07f))
         edge(d, 88f)
+    }
+
+    /**
+     * White line icon. segs = [ax, ay, bx, by]; rings = [cx, cy, r] (or [cx, cy, r, 1] for an open arc with a gap
+     * at the top-right); fills = triangle [x1,y1,x2,y2,x3,y3] or disc [-1, cx, cy, r].
+     */
+    private fun strokeIcon(size: Int, segs: List<FloatArray>, rings: List<FloatArray>, fills: List<FloatArray>, w: Float): TextureRegionDrawable =
+        iconDrawable(size, Color.WHITE) { x, y ->
+            var d = 9f
+            for (sg in segs) d = min(d, segDist(x, y, sg[0], sg[1], sg[2], sg[3], w / 2f))
+            for (r in rings) {
+                var rd = kotlin.math.abs(circleDist(x, y, r[0], r[1], r[2])) - w / 2f
+                if (r.size > 3 && x > r[0] && y < r[1]) rd = 9f // open arc
+                d = min(d, rd)
+            }
+            var cov = edge(d, size * 2f)
+            for (f in fills) {
+                if (f[0] < 0f) { cov = max(cov, edge(circleDist(x, y, f[1], f[2], f[3]), size * 2f)); continue }
+                val (x1, y1, x2, y2) = listOf(f[0], f[1], f[2], f[3]); val x3 = f[4]; val y3 = f[5]
+                val d1 = (x - x2) * (y1 - y2) - (x1 - x2) * (y - y2)
+                val d2 = (x - x3) * (y2 - y3) - (x2 - x3) * (y - y3)
+                val d3 = (x - x1) * (y3 - y1) - (x3 - x1) * (y - y1)
+                val neg = d1 < 0 || d2 < 0 || d3 < 0
+                val pos = d1 > 0 || d2 > 0 || d3 > 0
+                if (!(neg && pos)) cov = 1f
+            }
+            cov
+        }
+
+    private fun createBackspaceDrawable(color: Color) = iconDrawable(48, color) { x, y ->
+        // outline of a left-pointing tag with an x inside
+        val inBody = x > 0.34f && x < 0.9f && y > 0.24f && y < 0.76f
+        val inTip = x <= 0.34f && x > 0.1f && kotlin.math.abs(y - 0.5f) < (x - 0.1f) * (0.26f / 0.24f)
+        val outer = inBody || inTip
+        val innerBody = x > 0.39f && x < 0.85f && y > 0.29f && y < 0.71f
+        val innerTip = x <= 0.39f && x > 0.17f && kotlin.math.abs(y - 0.5f) < (x - 0.17f) * (0.21f / 0.22f)
+        val outline = if (outer && !(innerBody || innerTip)) 1f else 0f
+        val cross = min(segDist(x, y, 0.52f, 0.39f, 0.72f, 0.61f, 0.035f), segDist(x, y, 0.72f, 0.39f, 0.52f, 0.61f, 0.035f))
+        max(outline, edge(cross, 96f))
+    }
+
+    /** Yellow/black hazard ("pita karantina") stripes, tiled. */
+    private fun createTapeDrawable(): Drawable {
+        val n = 64
+        val pixmap = Pixmap(n, n, Pixmap.Format.RGBA8888)
+        for (y in 0 until n) for (x in 0 until n) {
+            val band = ((x + y) / 22) % 2 == 0
+            pixmap.drawPixel(x, y, Color.rgba8888(if (band) UiPalette.KUNING else Color.valueOf("1B1603FF")))
+        }
+        val texture = Texture(pixmap)
+        texture.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat)
+        pixmap.dispose()
+        createdTextures.add(texture)
+        return com.badlogic.gdx.scenes.scene2d.utils.TiledDrawable(TextureRegion(texture)).also { it.scale = 0.5f }
     }
 
     private fun createCheckboxDrawable(on: Boolean): Drawable {

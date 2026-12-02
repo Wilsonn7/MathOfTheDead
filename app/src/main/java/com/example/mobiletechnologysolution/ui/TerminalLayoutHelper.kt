@@ -63,6 +63,29 @@ object TerminalLayoutHelper {
         )
     }
 
+    data class CardRect(val x: Float, val y: Float, val width: Float, val height: Float)
+
+    /**
+     * Encounter card docked on the right, below the HUD row (redesign). The card keeps a fixed width
+     * so the zombie in the centre of the 3D view stays visible; height fills from [bottomMargin] up to
+     * [topReserved] below the top edge.
+     */
+    fun calculateRightCard(
+        worldWidth: Float,
+        worldHeight: Float,
+        cardWidth: Float = 520f,
+        safeInsetRight: Float = 0f,
+        safeInsetBottom: Float = 0f,
+        sideMargin: Float = 24f,
+        bottomMargin: Float = 16f,
+        topReserved: Float = 104f
+    ): CardRect {
+        val x = worldWidth - safeInsetRight - sideMargin - cardWidth
+        val y = safeInsetBottom + bottomMargin
+        val h = (worldHeight - topReserved - y).coerceAtLeast(420f)
+        return CardRect(x, y, cardWidth, h)
+    }
+
     fun calculateTerminalPosition(
         worldWidth: Float,
         worldHeight: Float,

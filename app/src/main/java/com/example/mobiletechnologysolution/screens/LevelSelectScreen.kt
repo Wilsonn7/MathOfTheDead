@@ -3,10 +3,10 @@ package com.example.mobiletechnologysolution.screens
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.InputEvent
+import com.badlogic.gdx.scenes.scene2d.Touchable
+import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.ui.Label
-import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane
 import com.badlogic.gdx.scenes.scene2d.ui.Table
-import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.badlogic.gdx.utils.Align
 import com.example.mobiletechnologysolution.MathOfTheDeadGame
@@ -15,50 +15,54 @@ import com.example.mobiletechnologysolution.audio.MusicManager
 import com.example.mobiletechnologysolution.data.AdminManager
 import com.example.mobiletechnologysolution.data.GameConfig
 import com.example.mobiletechnologysolution.db.SupabaseApiHelper
+import com.example.mobiletechnologysolution.ui.UITheme
+import com.example.mobiletechnologysolution.ui.UiKit
+import com.example.mobiletechnologysolution.ui.UiPalette
 
 /**
- * Level Select Screen displaying 10 official level cards + CUSTOM LEVELS section
- * with dynamic lock/unlock status, star ratings, and custom level launchers.
- * Displays real-time progress sync status: "SYNC: up HTTP 200, down HTTP 200, N level".
+ * Level select ("Pilih Level"): 10 cards in a 5 x 2 grid. Each card shows the level number in the
+ * level's theme colour, the map name, the maths topic, earned stars and a lock for locked levels.
+ * The whole card is the touch target. Cloud progress sync is unchanged.
  */
 class LevelSelectScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
+
+    override val useMenuBackground: Boolean = true
 
     private val rootTable = Table()
     private val levelsGridTable = Table()
     private val syncStatusLabel: Label
+    private val starsLabel: Label
+    private val skin = game.uiStyleFactory.skin
 
     init {
         screenName = "LEVEL SELECT SCREEN"
+
+        stage.addActor(UiKit.scrim(skin, 0.72f).also { it.touchable = Touchable.disabled })
         rootTable.setFillParent(true)
+        rootTable.pad(20f, UiKit.MARGIN, UiKit.MARGIN, UiKit.MARGIN)
 
-        val header = Label("SELECT SURVIVAL LEVEL", game.uiStyleFactory.skin, "title")
-        header.setFontScale(1.8f)
-        header.setColor(1.0f, 0.8f, 0.2f, 1.0f)
-
-        syncStatusLabel = Label("SYNC: memuat...", game.uiStyleFactory.skin)
-        syncStatusLabel.setFontScale(0.95f)
-        syncStatusLabel.setColor(Color.CYAN)
+        syncStatusLabel = Label("SYNC: memuat...", skin, "caption")
         syncStatusLabel.isVisible = GameConfig.SHOW_DEBUG_OVERLAY
+
+        starsLabel = Label("0 / 30", skin, "hud")
+        val starsChip = Table()
+        starsChip.background = skin.getDrawable("chip-bg")
+        starsChip.pad(0f, 20f, 0f, 22f)
+        starsChip.add(Image(skin.getDrawable("star-on"))).size(34f).padRight(10f)
+        starsChip.add(starsLabel)
+
+        val topBar = UiKit.topBar(skin, "PILIH LEVEL", onBack = {
+            Gdx.app.log("LevelSelect", "CLICK BACK -> Navigating to MainMenuScreen")
+            game.audioManager.playClick()
+            game.screenManager.showMainMenu()
+        }, right = starsChip)
+        topBar.getCell(starsChip)?.height(72f)
 
         rebuildGridTable()
 
-        val scrollPane = ScrollPane(levelsGridTable, game.uiStyleFactory.skin)
-        scrollPane.setFadeScrollBars(false)
-
-        val backBtn = TextButton("BACK TO MAIN MENU", game.uiStyleFactory.skin)
-        backBtn.addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                Gdx.app.log("LevelSelect", "CLICK BACK -> Navigating to MainMenuScreen")
-                game.audioManager.playClick()
-                game.screenManager.showMainMenu()
-            }
-        })
-
-        rootTable.add(header).top().padTop(10f).padBottom(2f).row()
-        rootTable.add(syncStatusLabel).center().padBottom(6f).row()
-        rootTable.add(scrollPane).expand().fill().padBottom(10f).row()
-        rootTable.add(backBtn).bottom().size(260f, 50f).padBottom(15f)
-
+        rootTable.add(topBar).growX().height(UiKit.TOUCH).row()
+        rootTable.add(syncStatusLabel).left().padTop(2f).row()
+        rootTable.add(levelsGridTable).expand().top().padTop(16f)
         stage.addActor(rootTable)
 
         loadCloudProgress()
@@ -76,7 +80,7 @@ class LevelSelectScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
         val user = game.userRepository?.getCurrentUser()
         if (user == null) {
             syncStatusLabel.setText("SYNC: tidak dipanggil (user id = null)")
-            syncStatusLabel.setColor(Color.LIGHT_GRAY)
+            syncStatusLabel.color = Color(UiPalette.CHALK_3)
             return
         }
 
@@ -98,12 +102,12 @@ class LevelSelectScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
                         val upStatus = SupabaseApiHelper.lastProgressUpStatus
                         val downStatus = SupabaseApiHelper.lastProgressDownStatus
                         syncStatusLabel.setText("SYNC: $upStatus, $downStatus, ${cloudProgressList.size} level")
-                        syncStatusLabel.setColor(Color.CYAN)
+                        syncStatusLabel.color = Color(UiPalette.CHALK_2)
                     } else {
                         val upStatus = SupabaseApiHelper.lastProgressUpStatus
                         val downStatus = SupabaseApiHelper.lastProgressDownStatus
                         syncStatusLabel.setText("SYNC: $upStatus, $downStatus, 0 level")
-                        syncStatusLabel.setColor(Color.RED)
+                        syncStatusLabel.color = Color(UiPalette.SALAH)
                     }
                 }
             }
@@ -112,92 +116,103 @@ class LevelSelectScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
 
     private fun rebuildGridTable() {
         levelsGridTable.clear()
-
-        // Calculate card dimensions dynamically from screen/stage viewport size
-        val viewportW = if (stage.viewport.worldWidth > 0f) stage.viewport.worldWidth else 1280f
-        val viewportH = if (stage.viewport.worldHeight > 0f) stage.viewport.worldHeight else 720f
-
-        // Grid width target = ~92% of viewport width
-        // Total horizontal spacing for 5 columns = 6 * 10f = 60f
-        val cardWidth = ((viewportW * 0.92f - 60f) / 5f).coerceIn(180f, 250f)
-
-        // Grid height target = available space between header (~60f) and back button (~70f)
-        // Available height ~ viewportH - 130f
-        // Total vertical spacing for 2 rows = 3 * 12f = 36f
-        val cardHeight = ((((viewportH - 130f) * 0.88f) - 36f) / 2f).coerceIn(150f, 220f)
-
-        levelsGridTable.defaults().pad(6f).size(cardWidth, cardHeight)
+        // Fixed card size from the space left under the top bar, so the grid never overflows the screen
+        val worldW = if (stage.viewport.worldWidth > 0f) stage.viewport.worldWidth else 1280f
+        val worldH = if (stage.viewport.worldHeight > 0f) stage.viewport.worldHeight else 720f
+        val cardW = (worldW - UiKit.MARGIN * 2 - 16f * 4) / 5f
+        val cardH = (worldH - 20f - UiKit.MARGIN - UiKit.TOUCH - 16f - 16f) / 2f
+        levelsGridTable.defaults().space(16f).size(cardW, cardH)
 
         val userId = game.userRepository?.getCurrentUser()?.id ?: -1L
+        var totalStars = 0
+        var nextLevel = -1
+        for (i in 1..GameConfig.TOTAL_LEVELS) {
+            val unlocked = game.progressManager.isLevelUnlocked(i, userId) || AdminManager.unlockAllLevels
+            val stars = game.progressManager.getLevelStars(i, userId)
+            totalStars += stars
+            if (unlocked && stars == 0 && nextLevel == -1) nextLevel = i
+        }
+        if (nextLevel == -1) {
+            nextLevel = (1..GameConfig.TOTAL_LEVELS).lastOrNull { game.progressManager.isLevelUnlocked(it, userId) || AdminManager.unlockAllLevels } ?: 1
+        }
+        starsLabel.setText("$totalStars / ${GameConfig.TOTAL_LEVELS * 3}")
 
         for (i in 1..GameConfig.TOTAL_LEVELS) {
             val info = GameConfig.getLevelInfo(i)
-            val isUnlocked = game.progressManager.isLevelUnlocked(i, userId) || AdminManager.unlockAllLevels
+            val unlocked = game.progressManager.isLevelUnlocked(i, userId) || AdminManager.unlockAllLevels
             val stars = game.progressManager.getLevelStars(i, userId)
+            levelsGridTable.add(levelCard(i, info.title.substringAfter(": "), info.topic, unlocked, stars, i == nextLevel))
+            if (i % 5 == 0) levelsGridTable.row()
+        }
+    }
 
-            val cardTable = Table()
-            cardTable.background = game.uiStyleFactory.drawable(if (isUnlocked) "panel-bg" else "dark-bg")
-            cardTable.pad(8f)
+    private fun levelCard(number: Int, name: String, topic: String, unlocked: Boolean, stars: Int, isNext: Boolean): Table {
+        val accent = UITheme.getThemeForLevel(number).primaryAccent
+        val card = Table()
+        card.background = when {
+            isNext && unlocked -> game.uiStyleFactory.createPanel(22, Color.valueOf("16201CFF"), UiPalette.KUNING, 3)
+            unlocked -> skin.getDrawable("panel-bg")
+            else -> skin.getDrawable("dark-bg")
+        }
+        card.top()
 
-            // Title Label with text wrapping & alignment
-            val levelTitleText = "L$i: ${info.title.substringAfter("Level $i: ")}"
-            val titleLabel = Label(levelTitleText, game.uiStyleFactory.skin)
-            titleLabel.setFontScale(1.0f)
-            titleLabel.setWrap(true)
-            titleLabel.setAlignment(Align.center)
-
-            // Topic Label with text wrapping & alignment
-            val topicText = info.topic
-            val topicLabel = Label(topicText, game.uiStyleFactory.skin)
-            topicLabel.setFontScale(0.85f)
-            topicLabel.setColor(0.7f, 0.9f, 1.0f, 1.0f)
-            topicLabel.setWrap(true)
-            topicLabel.setAlignment(Align.center)
-
-            if (isUnlocked) {
-                titleLabel.setColor(1.0f, 1.0f, 1.0f, 1.0f)
-
-                val starString = StringBuilder("STARS: ")
-                for (s in 1..3) {
-                    starString.append(if (s <= stars) "*" else ".")
-                }
-                val starLabel = Label(starString.toString(), game.uiStyleFactory.skin)
-                starLabel.setColor(1.0f, 0.85f, 0.1f, 1.0f)
-                starLabel.setFontScale(0.95f)
-
-                val playBtn = TextButton("START", game.uiStyleFactory.skin, "green")
-                playBtn.addListener(object : ClickListener() {
-                    override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                        Gdx.app.log("LevelSelect", "CLICK START L$i -> Navigating to GameScreen")
-                        game.audioManager.playClick()
-                        game.screenManager.showGame(i)
-                    }
-                })
-
-                val btnWidth = (cardWidth * 0.80f).coerceAtLeast(120f)
-                val btnHeight = 48f // Min 48dp comfortable touch target height
-
-                cardTable.add(titleLabel).width(cardWidth - 16f).top().center().row()
-                cardTable.add(topicLabel).width(cardWidth - 16f).top().center().padBottom(4f).row()
-                cardTable.add(starLabel).center().padBottom(6f).row()
-                cardTable.add(playBtn).size(btnWidth, btnHeight).bottom().center().row()
-            } else {
-                titleLabel.setColor(0.5f, 0.5f, 0.5f, 1.0f)
-                val lockLabel = Label("[ LOCKED ]", game.uiStyleFactory.skin)
-                lockLabel.setColor(0.8f, 0.2f, 0.2f, 1.0f)
-                lockLabel.setFontScale(0.95f)
-
-                cardTable.add(titleLabel).width(cardWidth - 16f).top().center().row()
-                cardTable.add(topicLabel).width(cardWidth - 16f).top().center().padBottom(8f).row()
-                cardTable.add(lockLabel).center().row()
+        // Coloured band with the big level number
+        val band = Table()
+        band.background = game.uiStyleFactory.createPanel(20, Color(accent.r * 0.22f + 0.07f * 0.78f, accent.g * 0.22f + 0.1f * 0.78f, accent.b * 0.22f + 0.09f * 0.78f, 1f), null, 0)
+        val num = Label(String.format("%02d", number), skin, "h2")
+        num.color = if (unlocked) Color(accent) else Color(UiPalette.CHALK_3)
+        band.add(num).left().expandX().padLeft(18f)
+        when {
+            !unlocked -> {
+                val lock = Image(skin.getDrawable("lock-icon"))
+                lock.color = Color(UiPalette.CHALK_2)
+                band.add(lock).size(34f).right().padRight(16f)
             }
-
-            levelsGridTable.add(cardTable)
-
-            if (i % 5 == 0) {
-                levelsGridTable.row()
+            isNext -> {
+                val play = Table()
+                play.background = skin.getDrawable("btn-primary")
+                play.pad(0f, 14f, 0f, 14f)
+                val icon = Image(skin.getDrawable("play-icon"))
+                icon.color = Color(UiPalette.KUNING_INK)
+                play.add(icon).size(22f).padRight(6f)
+                play.add(Label("Main", skin, "button-small-ink"))
+                band.add(play).height(50f).right().padRight(8f)
+            }
+            else -> {
+                val starsRow = Table()
+                for (st in 1..3) starsRow.add(Image(skin.getDrawable(if (st <= stars) "star-on" else "star-off"))).size(30f).padLeft(2f)
+                band.add(starsRow).right().padRight(14f)
             }
         }
+        card.add(band).growX().height(66f).pad(5f, 5f, 0f, 5f).row()
+
+        val nameLabel = Label(name, skin, "h3")
+        nameLabel.setWrap(true)
+        if (!unlocked) nameLabel.color = Color(UiPalette.CHALK_3)
+        card.add(nameLabel).growX().left().padLeft(20f).padRight(14f).padTop(10f).row()
+
+        val topicLabel = Label(if (unlocked) topic else "Tamatkan level ${number - 1} dulu", skin, "label")
+        topicLabel.setWrap(true)
+        topicLabel.color = Color(if (unlocked) UiPalette.CHALK_2 else UiPalette.CHALK_3)
+        card.add(topicLabel).growX().left().padLeft(20f).padRight(14f).padTop(4f).padBottom(12f).expandY().top().row()
+
+        attachPlay(card, number, unlocked)
+        return card
+    }
+
+    private fun attachPlay(actor: Table, number: Int, unlocked: Boolean) {
+        actor.touchable = Touchable.enabled
+        actor.addListener(object : ClickListener() {
+            override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                if (!unlocked) {
+                    game.audioManager.playClick()
+                    return
+                }
+                Gdx.app.log("LevelSelect", "CLICK START L$number -> Navigating to GameScreen")
+                game.audioManager.playClick()
+                game.screenManager.showGame(number)
+            }
+        })
     }
 
     override fun resize(width: Int, height: Int) {

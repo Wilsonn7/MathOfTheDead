@@ -66,8 +66,8 @@ class VirtualJoystick(val scale: Float = 1.0f) : Disposable {
     init {
         val knobRadius = (30f * scale).toInt()
 
-        val backgroundDrawable = createCircleDrawable(radius * 2, Color(0.1f, 0.1f, 0.15f, 0.45f), Color(0.8f, 0.2f, 0.2f, 0.6f))
-        val knobDrawable = createCircleDrawable(knobRadius * 2, Color(0.9f, 0.25f, 0.25f, 0.85f), Color(1.0f, 0.6f, 0.2f, 0.9f))
+        val backgroundDrawable = createCircleDrawable(radius * 2, Color(0.047f, 0.07f, 0.063f, 0.38f), Color(0.949f, 0.933f, 0.89f, 0.45f))
+        val knobDrawable = createCircleDrawable(knobRadius * 2, Color(0.949f, 0.933f, 0.89f, 0.95f), Color(0.85f, 0.83f, 0.78f, 1f))
 
         val touchpadStyle = Touchpad.TouchpadStyle().apply {
             background = backgroundDrawable
@@ -79,23 +79,28 @@ class VirtualJoystick(val scale: Float = 1.0f) : Disposable {
     }
 
     private fun createCircleDrawable(size: Int, fillColor: Color, borderColor: Color): TextureRegionDrawable {
-        val pixmap = Pixmap(size, size, Pixmap.Format.RGBA8888)
-        pixmap.setColor(Color.CLEAR)
-        pixmap.fill()
-
-        val center = size / 2
-        val r = center - 2
-
-        pixmap.setColor(borderColor)
-        pixmap.fillCircle(center, center, r)
-
-        pixmap.setColor(fillColor)
-        pixmap.fillCircle(center, center, r - 3)
+        // Drawn at 2x with soft edges so the ring stays smooth when scaled to the screen
+        val n = size * 2
+        val pixmap = Pixmap(n, n, Pixmap.Format.RGBA8888)
+        pixmap.blending = Pixmap.Blending.None
+        val c = (n - 1) / 2f
+        val outer = c - 2f
+        val ringW = 6f
+        val tmp = Color()
+        for (y in 0 until n) for (x in 0 until n) {
+            val d = Math.sqrt(((x - c) * (x - c) + (y - c) * (y - c)).toDouble()).toFloat()
+            val cov = (outer - d + 0.5f).coerceIn(0f, 1f)
+            if (cov <= 0f) { pixmap.drawPixel(x, y, 0); continue }
+            tmp.set(if (d > outer - ringW) borderColor else fillColor)
+            tmp.a *= cov
+            pixmap.drawPixel(x, y, Color.rgba8888(tmp))
+        }
 
         val texture = Texture(pixmap)
+        texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
         pixmap.dispose()
         texturesToDispose.add(texture)
-        return TextureRegionDrawable(TextureRegion(texture))
+        return TextureRegionDrawable(TextureRegion(texture)).also { it.setMinSize(size.toFloat(), size.toFloat()) }
     }
 
     val knobPercentX: Float
