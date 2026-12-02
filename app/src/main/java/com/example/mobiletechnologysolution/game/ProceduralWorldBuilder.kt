@@ -57,6 +57,12 @@ class ProceduralWorldBuilder : Disposable {
     private val modulePositions = mutableListOf<Vector3>()
 
     private val propInstances = mutableListOf<ModelInstance>()
+
+    /** Static district scenery (DistrictDresser) merged into one cache so hundreds of models stay cheap. */
+    private var districtCache: com.badlogic.gdx.graphics.g3d.ModelCache? = null
+    private val districtFallback = mutableListOf<ModelInstance>()
+    var districtInstanceCount: Int = 0
+        private set
     val propPositions = mutableListOf<Vector3>()
 
     var glbModelsLoadedCount: Int = 0
@@ -166,7 +172,7 @@ class ProceduralWorldBuilder : Disposable {
         }
 
         val glbInteriorBuilt = buildGLBInteriorForLevel(levelInfo.levelNumber, path, safeHouseZ + 10.0f)
-        if (!glbInteriorBuilt && LevelIdentity.hasIdentity(levelInfo.levelNumber)) {
+        if (!glbInteriorBuilt && LevelIdentity.hasIdentity(levelInfo.levelNumber) && !DistrictDresser.isOpenLevel(levelInfo.levelNumber)) {
             buildDiscreteModulesForLevel(levelInfo.levelNumber, identity, path, safeHouseZ + 10.0f)
         }
 
@@ -175,6 +181,7 @@ class ProceduralWorldBuilder : Disposable {
         if (!glbPropsBuilt) {
             buildThemedPropsForLevel(levelInfo.levelNumber, identity, path, safeHouseZ, rand)
         }
+        buildDistrict(levelInfo.levelNumber, layout, Random(levelInfo.baseSeed + 777L))
     }
 
     fun buildCustomWorld(themeLevel: Int, layout: LevelLayout) {
@@ -259,7 +266,7 @@ class ProceduralWorldBuilder : Disposable {
         }
 
         val glbInteriorBuilt = buildGLBInteriorForLevel(themeLevel, path, safeHouseZ + 10.0f)
-        if (!glbInteriorBuilt && LevelIdentity.hasIdentity(themeLevel)) {
+        if (!glbInteriorBuilt && LevelIdentity.hasIdentity(themeLevel) && !DistrictDresser.isOpenLevel(themeLevel)) {
             buildDiscreteModulesForLevel(themeLevel, identity, path, safeHouseZ + 10.0f)
         }
 
@@ -268,6 +275,7 @@ class ProceduralWorldBuilder : Disposable {
         if (!glbPropsBuilt) {
             buildThemedPropsForLevel(themeLevel, identity, path, safeHouseZ, rand)
         }
+        buildDistrict(themeLevel, layout, Random(layout.path.waypoints.size.toLong() + 777L))
     }
 
     private fun buildGLBPropsForLevel(
@@ -557,6 +565,26 @@ class ProceduralWorldBuilder : Disposable {
         }
     }
 
+    private fun buildDistrict(levelNumber: Int, layout: LevelLayout, rand: Random) {
+        try {
+            val placed = DistrictDresser.dress(levelNumber, layout.path, safeHouseZ, layout.zombieProgresses, rand)
+            districtInstanceCount = placed.size
+            if (placed.isEmpty()) return
+            if (Gdx.gl == null) {
+                placed.forEach { districtFallback.add(it.instance) }
+                return
+            }
+            val cache = com.badlogic.gdx.graphics.g3d.ModelCache()
+            cache.begin()
+            for (p in placed) cache.add(p.instance)
+            cache.end()
+            districtCache = cache
+            BootLog.addStep("Level $levelNumber district: ${placed.size}")
+        } catch (e: Throwable) {
+            Gdx.app?.error("WorldBuilder", "District dressing failed for level $levelNumber", e)
+        }
+    }
+
     private fun buildDiscreteModulesForLevel(levelNumber: Int, identity: LevelIdentity, path: LevelPath, maxProgress: Float) {
         if (identity.wallModuleName.isEmpty()) return
 
@@ -801,8 +829,9 @@ class ProceduralWorldBuilder : Disposable {
             pixmap.drawPixel(rx, ry)
         }
 
-        pixmap.setColor(0.85f, 0.75f, 0.2f, 1.0f)
-        pixmap.fillRectangle(29, 0, 6, 64)
+        // Thin, faded, dashed centre line (was a solid 6/64 stripe ≈ 75 cm wide)
+        pixmap.setColor(0.62f, 0.58f, 0.38f, 1.0f)
+        pixmap.fillRectangle(31, 0, 2, 36)
 
         val tex = Texture(pixmap)
         tex.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat)
@@ -843,6 +872,8 @@ class ProceduralWorldBuilder : Disposable {
             ribbonRoadInstance?.let { modelBatch.render(it) }
             terrainInstance?.let { modelBatch.render(it) }
             safeHouseInstance?.let { modelBatch.render(it) }
+            districtCache?.let { modelBatch.render(it, environment) }
+            for (inst in districtFallback) modelBatch.render(inst, environment)
             landmarkInstance?.let { modelBatch.render(it) }
 
             val camPos = camera.position
@@ -872,6 +903,10 @@ class ProceduralWorldBuilder : Disposable {
     }
 
     fun clearWorld() {
+        try { districtCache?.dispose() } catch (_: Throwable) {}
+        districtCache = null
+        districtFallback.clear()
+        districtInstanceCount = 0
         moduleInstances.clear()
         modulePositions.clear()
         propInstances.clear()

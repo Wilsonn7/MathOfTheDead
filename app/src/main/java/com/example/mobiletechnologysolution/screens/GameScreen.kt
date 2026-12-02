@@ -107,6 +107,8 @@ class GameScreen(
 
     // Game State & Spawn Distance Guards
     private val zombies = mutableListOf<ZombieEntity>()
+    /** Scenery-only zombies (never part of encounters or progress). */
+    private val ambientZombies = mutableListOf<com.example.mobiletechnologysolution.zombies.AmbientZombie>()
     private var activeZombieIndex: Int = 0
     private var playerHp: Int = GameConfig.MAX_PLAYER_HP
     private var totalAnswersAttempted: Int = 0
@@ -424,14 +426,34 @@ class GameScreen(
         zombies.clear()
         for (i in 0 until activeZombieCount) {
             val type = ZombieType.getTypeForLevel(activeThemeLevel, i, activeZombieCount)
-            val instance = zombieFactory.createInstance(type)
+            val visual = zombieFactory.createVisual(type, activeThemeLevel)
+            val instance = visual.instance
             val groundY = ZombieEntity.getGroundYForLevel(activeThemeLevel)
             val zProgress = levelLayout.zombieProgresses[i]
             val spawnPos = levelLayout.path.pointAt(zProgress)
             spawnPos.y = groundY
 
-            val zombie = ZombieEntity(i, type, instance, questions[i], spawnPos)
+            val zombie = ZombieEntity(i, type, instance, questions[i], spawnPos, visual)
             zombies.add(zombie)
+        }
+
+        // Background zombies around the district (visual only)
+        ambientZombies.clear()
+        try {
+            val spots = com.example.mobiletechnologysolution.game.DistrictDresser.ambientSpots(
+                activeThemeLevel, levelLayout.path, levelLayout.safeHouseProgress, levelLayout.zombieProgresses,
+                java.util.Random(levelInfo.baseSeed + 4242L)
+            )
+            val groundY = ZombieEntity.getGroundYForLevel(activeThemeLevel)
+            for ((idx, spot) in spots.withIndex()) {
+                val t = ZombieType.getTypeForLevel(activeThemeLevel, idx, spots.size + 1).let { if (it == ZombieType.BOSS) ZombieType.SOLDIER else it }
+                val v = zombieFactory.createVisual(t, activeThemeLevel)
+                if (!v.hasAnimations) continue
+                spot.position.y = groundY
+                ambientZombies.add(com.example.mobiletechnologysolution.zombies.AmbientZombie(v, spot.position, spot.yawDeg, spot.mode, levelInfo.baseSeed + idx * 31L))
+            }
+        } catch (e: Throwable) {
+            Gdx.app.error("GameScreen", "Ambient zombies failed", e)
         }
 
         val logMsg = "RESPAWN -> resetLevelState COMPLETE: title='$activeTitle', hp=$playerHp, zombies=${zombies.size}"
@@ -567,6 +589,10 @@ class GameScreen(
             for (z in zombies) {
                 z.update(clampedDelta, playerPos)
             }
+            for (a in ambientZombies) {
+                // Only animate background zombies near the player (cheap on phones)
+                a.update(clampedDelta, a.position.dst2(playerPos) < 45f * 45f)
+            }
 
             val canTriggerEncounter = spawnTimer >= 2.0f && spawnDistanceTraveled >= 6.0f
             val activeZombie = zombies.getOrNull(activeZombieIndex)
@@ -622,6 +648,9 @@ class GameScreen(
                 if (z.shouldRender()) {
                     game.modelBatch.render(z.instance, worldBuilder.environment)
                 }
+            }
+            for (a in ambientZombies) {
+                if (a.position.dst2(playerPos) < 70f * 70f) game.modelBatch.render(a.instance, worldBuilder.environment)
             }
 
             particleSystem.render(game.modelBatch)
@@ -707,6 +736,7 @@ class GameScreen(
             game.audioManager.playWrong()
             game.audioManager.playDamage()
             mathTerminal.flashWrongFeedback()
+            activeZombie.triggerLungeAttack()
             wrongFeedbackTimer = WRONG_FEEDBACK_SECONDS
             try { Gdx.input.vibrate(60) } catch (_: Throwable) {}
 

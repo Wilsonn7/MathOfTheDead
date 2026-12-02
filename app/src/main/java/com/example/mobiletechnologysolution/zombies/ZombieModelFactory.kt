@@ -32,6 +32,48 @@ class ZombieModelFactory : Disposable {
         }
     }
 
+    /**
+     * Animated GLB zombie (models/graveyard/character-*.glb, Kenney CC0) with the variant's tint, emissive and
+     * scale. Falls back to the procedural box zombie when the GLB cannot be loaded (e.g. headless tests).
+     */
+    fun createVisual(type: ZombieType, levelNumber: Int): ZombieVisual {
+        val spec = ZombieVisual.specFor(type, levelNumber)
+        val model = try { com.example.mobiletechnologysolution.graphics.ModelLoaderSafe.loadModel(spec.modelPath) } catch (_: Throwable) { null }
+        if (model == null || Gdx.graphics == null) {
+            return ZombieVisual(createInstance(type), type.widthScale, type.heightScale, type.widthScale, hasAnimations = false, spec = spec)
+        }
+        val instance = ModelInstance(model)
+        // Normalise the character to TARGET_HEIGHT metres on its root node (the root is not animated)
+        val bounds = com.badlogic.gdx.math.collision.BoundingBox()
+        model.calculateBoundingBox(bounds)
+        val h = bounds.height.coerceAtLeast(0.01f)
+        val base = ZombieVisual.TARGET_HEIGHT / h
+        if (instance.nodes.size > 0) {
+            instance.nodes[0].scale.set(base, base, base)
+            instance.calculateTransforms()
+        }
+        // Per-instance material tint / glow (ModelInstance owns copies of the materials)
+        for (mat in instance.materials) {
+            // Brighten the texture itself (diffuse > 1) so zombies stay readable at night without losing
+            // their colours, plus a faint self-light. They used to render almost black.
+            val d = mat.get(ColorAttribute.Diffuse) as? ColorAttribute
+            val c = Color(d?.color ?: Color.WHITE)
+            spec.tint?.let { c.mul(it) }
+            c.mul(1.4f, 1.4f, 1.4f, 1f)
+            mat.set(ColorAttribute.createDiffuse(c))
+            // Hue-matched self-light (skin colour of the model, tinted per variant) keeps them on-palette
+            val skin = when {
+                spec.modelPath.contains("skeleton") -> Color(0.30f, 0.28f, 0.22f, 1f)
+                spec.modelPath.contains("vampire") -> Color(0.30f, 0.16f, 0.16f, 1f)
+                spec.modelPath.contains("keeper") -> Color(0.24f, 0.24f, 0.20f, 1f)
+                else -> Color(0.17f, 0.26f, 0.17f, 1f)
+            }
+            spec.tint?.let { skin.mul(it) }
+            mat.set(ColorAttribute.createEmissive(spec.glow?.let { Color(it).add(skin) } ?: skin))
+        }
+        return ZombieVisual(instance, spec.scale * spec.widthMul, spec.scale, spec.scale * spec.widthMul, hasAnimations = instance.animations.size > 0, spec = spec)
+    }
+
     fun createInstance(type: ZombieType): ModelInstance {
         val instance = ModelInstance(getModel(type))
         instance.transform.setToScaling(type.widthScale, type.heightScale, type.widthScale)

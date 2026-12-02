@@ -116,9 +116,9 @@ abstract class BaseScreen(val game: MathOfTheDeadGame) : ScreenAdapter() {
         try {
             if (game.spriteBatch.isDrawing) game.spriteBatch.end()
             game.spriteBatch.begin()
-            val font = game.uiStyleFactory.defaultFont
+            // Shared fonts are already scaled to world units: never change their scale here
+            val font = game.uiStyleFactory.bodyFont
             font.color = Color.RED
-            font.data.setScale(1.1f)
             font.draw(game.spriteBatch, "ERROR: $lastError", 20f, viewport.worldHeight - 15f)
             game.spriteBatch.end()
         } catch (_: Throwable) {
@@ -129,9 +129,8 @@ abstract class BaseScreen(val game: MathOfTheDeadGame) : ScreenAdapter() {
         try {
             if (game.spriteBatch.isDrawing) game.spriteBatch.end()
             game.spriteBatch.begin()
-            val font = game.uiStyleFactory.defaultFont
+            val font = game.uiStyleFactory.labelFont
             font.color = Color.YELLOW
-            font.data.setScale(0.8f)
 
             val fps = Gdx.graphics.framesPerSecond
             val wWidth = viewport.worldWidth.toInt()
