@@ -68,6 +68,9 @@ dependencies {
     implementation(libs.gdx.core)
     implementation(libs.gdx.backend.android)
 
+    // FreeType: crisp TTF fonts (Baloo 2 + Bungee) generated at the device pixel size
+    implementation("com.badlogicgames.gdx:gdx-freetype:$gdxVersion")
+
     // gdx-gltf GLTF / GLB 3D Model Loader for libGDX 1.13.1
     implementation("com.github.mgsx-dev.gdx-gltf:gltf:2.1.0")
 
@@ -75,6 +78,9 @@ dependencies {
     natives("com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-armeabi-v7a")
     natives("com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-arm64-v8a")
     natives("com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-x86_64")
+    natives("com.badlogicgames.gdx:gdx-freetype-platform:$gdxVersion:natives-armeabi-v7a")
+    natives("com.badlogicgames.gdx:gdx-freetype-platform:$gdxVersion:natives-arm64-v8a")
+    natives("com.badlogicgames.gdx:gdx-freetype-platform:$gdxVersion:natives-x86_64")
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.espresso.core)
@@ -83,35 +89,29 @@ dependencies {
 
 val copyNativesArm64 = tasks.register<Copy>("copyNativesArm64") {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    val fileArm64 = natives.files.find { it.name.contains("arm64-v8a") }
-    if (fileArm64 != null) {
-        from(zipTree(fileArm64)) {
-            include("*.so")
-        }
-        into(file("src/main/jniLibs/arm64-v8a"))
+    // Every native jar for this ABI (gdx + gdx-freetype)
+    natives.files.filter { it.name.contains("arm64-v8a") }.forEach { jar ->
+        from(zipTree(jar)) { include("*.so") }
     }
+    into(file("src/main/jniLibs/arm64-v8a"))
 }
 
 val copyNativesArm32 = tasks.register<Copy>("copyNativesArm32") {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    val fileArm32 = natives.files.find { it.name.contains("armeabi-v7a") }
-    if (fileArm32 != null) {
-        from(zipTree(fileArm32)) {
-            include("*.so")
-        }
-        into(file("src/main/jniLibs/armeabi-v7a"))
+    // Every native jar for this ABI (gdx + gdx-freetype)
+    natives.files.filter { it.name.contains("armeabi-v7a") }.forEach { jar ->
+        from(zipTree(jar)) { include("*.so") }
     }
+    into(file("src/main/jniLibs/armeabi-v7a"))
 }
 
 val copyNativesX86_64 = tasks.register<Copy>("copyNativesX86_64") {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    val fileX86 = natives.files.find { it.name.contains("x86_64") }
-    if (fileX86 != null) {
-        from(zipTree(fileX86)) {
-            include("*.so")
-        }
-        into(file("src/main/jniLibs/x86_64"))
+    // Every native jar for this ABI (gdx + gdx-freetype)
+    natives.files.filter { it.name.contains("x86_64") }.forEach { jar ->
+        from(zipTree(jar)) { include("*.so") }
     }
+    into(file("src/main/jniLibs/x86_64"))
 }
 
 tasks.named("preBuild") {
