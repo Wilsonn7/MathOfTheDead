@@ -1,6 +1,12 @@
 package com.example.mobiletechnologysolution.screens
 
 import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.math.Interpolation
+import com.badlogic.gdx.scenes.scene2d.actions.Actions
+import com.badlogic.gdx.scenes.scene2d.ui.Image
+import com.example.mobiletechnologysolution.ui.UiKit
+import com.example.mobiletechnologysolution.ui.UiPalette
 import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.Table
@@ -27,7 +33,7 @@ class LevelCompleteScreen(
 ) : BaseScreen(game) {
 
     private val menuBackground = MenuBackground()
-    private val starLabel: Label
+    private val starImages = mutableListOf<Image>()
 
     private var starAnimTimer = 0f
     private var revealedStars = 0
@@ -72,67 +78,72 @@ class LevelCompleteScreen(
             }
         }
 
+        val skin = game.uiStyleFactory.skin
         val rootTable = Table()
         rootTable.setFillParent(true)
+        rootTable.background = skin.newDrawable("white", Color(0.024f, 0.04f, 0.035f, 0.55f))
 
-        val panelTable = Table()
-        panelTable.background = game.uiStyleFactory.drawable("panel-bg")
-        panelTable.pad(30f)
+        val card = Table()
+        card.background = skin.getDrawable("panel-bg")
+        card.pad(34f, 48f, 38f, 48f)
 
-        val titleText = if (customSpec != null) "CUSTOM LEVEL COMPLETE: ${customSpec.title}" else "LEVEL COMPLETE - SAFE HOUSE REACHED!"
-        val title = Label(titleText, game.uiStyleFactory.skin, "title")
-        title.setFontScale(1.3f)
-        title.setColor(1.0f, 0.8f, 0.2f, 1.0f)
+        val kicker = if (customSpec != null) "LEVEL KUSTOM · ${customSpec.title.uppercase()}"
+                     else "LEVEL $levelNumber · ${GameConfig.getLevelInfo(levelNumber).title.substringAfter(": ").uppercase()}"
+        val kickerLabel = Label(kicker, skin, "label")
+        kickerLabel.color = Color(UiPalette.KUNING)
+        card.add(kickerLabel).padBottom(6f).row()
+        card.add(Label("SAMPAI DI RUMAH AMAN", skin, "h1")).padBottom(10f).row()
 
-        starLabel = Label("STARS: . . .", game.uiStyleFactory.skin, "title")
-        starLabel.setFontScale(2.2f)
-        starLabel.setColor(1.0f, 0.8f, 0.2f, 1.0f)
-
-        val hpStat = Label("HP Remaining: $hpRemaining / ${GameConfig.MAX_PLAYER_HP}", game.uiStyleFactory.skin)
-        val accStat = Label("Accuracy: ${String.format(Locale.US, "%.1f", accuracy * 100f)}%", game.uiStyleFactory.skin)
-        val timeStat = Label("Time Taken: ${elapsedTimeSeconds.toInt()}s", game.uiStyleFactory.skin)
-        val scoreStat = Label("Total Score: $calculatedScore PTS", game.uiStyleFactory.skin)
-        scoreStat.setColor(1.0f, 0.8f, 0.2f, 1.0f)
-
-        panelTable.add(title).padBottom(15f).row()
-        panelTable.add(starLabel).padBottom(20f).row()
-        panelTable.add(hpStat).padBottom(6f).row()
-        panelTable.add(accStat).padBottom(6f).row()
-        panelTable.add(timeStat).padBottom(6f).row()
-        panelTable.add(scoreStat).padBottom(25f).row()
-
-        val buttonsTable = Table()
-        buttonsTable.defaults().pad(8f).size(240f, 50f)
-
-        if (customSpec == null && levelNumber < GameConfig.TOTAL_LEVELS) {
-            val nextBtn = TextButton("NEXT LEVEL >", game.uiStyleFactory.skin, "green")
-            nextBtn.addListener(object : ClickListener() {
-                override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                    game.audioManager.playClick()
-                    game.screenManager.showGame(levelNumber + 1)
-                }
-            })
-            buttonsTable.add(nextBtn)
+        val starsRow = Table()
+        for (i in 0 until 3) {
+            val img = Image(skin.getDrawable("star-off"))
+            img.setOrigin(62f, 62f)
+            starImages.add(img)
+            starsRow.add(img).size(124f).pad(0f, 13f, 0f, 13f)
         }
+        card.add(starsRow).padBottom(18f).row()
 
-        val menuBtnText = if (customSpec != null) "KEMBALI KE LEVEL KUSTOM" else "KEMBALI KE LEVEL SELECT"
-        val menuBtn = TextButton(menuBtnText, game.uiStyleFactory.skin)
-        menuBtn.addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) {
+        val mins = elapsedTimeSeconds.toInt() / 60
+        val secs = elapsedTimeSeconds.toInt() % 60
+        val stats = Table()
+        stats.defaults().width(178f).height(110f).padRight(12f)
+        stats.add(statBox("$hpRemaining / ${GameConfig.MAX_PLAYER_HP}", "Nyawa"))
+        stats.add(statBox("${(accuracy * 100f).toInt()}%", "Akurasi"))
+        stats.add(statBox(String.format(Locale.US, "%d:%02d", mins, secs), "Waktu"))
+        stats.add(statBox(String.format(Locale.GERMANY, "%,d", calculatedScore), "Skor")).padRight(0f)
+        card.add(stats).padBottom(26f).row()
+
+        val buttons = Table()
+        val menuBtnText = if (customSpec != null) "Level kustom" else "Pilih level"
+        buttons.add(UiKit.button(skin, menuBtnText, "secondary") {
+            game.audioManager.playClick()
+            if (customSpec != null) game.screenManager.showCustomLevelManager() else game.screenManager.showLevelSelect()
+        }).width(250f).height(UiKit.TOUCH)
+        if (customSpec == null && levelNumber < GameConfig.TOTAL_LEVELS) {
+            val nextBtn = TextButton("Level berikutnya", skin, "primary")
+            val lbl = nextBtn.label
+            nextBtn.clearChildren()
+            nextBtn.add(lbl).padRight(12f)
+            nextBtn.add(Image(skin.getDrawable("next-icon")).also { it.color = Color(UiPalette.KUNING_INK) }).size(30f)
+            UiKit.onClick(nextBtn) {
                 game.audioManager.playClick()
-                if (customSpec != null) {
-                    game.screenManager.showCustomLevelManager()
-                } else {
-                    game.screenManager.showLevelSelect()
-                }
+                game.screenManager.showGame(levelNumber + 1)
             }
-        })
-        buttonsTable.add(menuBtn)
+            buttons.add(nextBtn).width(420f).height(UiKit.TOUCH).padLeft(16f)
+        }
+        card.add(buttons)
 
-        panelTable.add(buttonsTable).row()
-        rootTable.add(panelTable)
-
+        rootTable.add(card)
         stage.addActor(rootTable)
+    }
+
+    private fun statBox(value: String, label: String): Table {
+        val skin = game.uiStyleFactory.skin
+        val t = Table()
+        t.background = skin.getDrawable("chip-bg")
+        t.add(Label(value, skin, "stat")).row()
+        t.add(Label(label.uppercase(), skin, "label"))
+        return t
     }
 
     override fun render(delta: Float) {
@@ -140,14 +151,19 @@ class LevelCompleteScreen(
             starAnimTimer += delta
             val nextStarTime = 0.3f + (revealedStars * 0.4f)
             if (starAnimTimer >= nextStarTime) {
+                // "Stamp" the next star: big and rotated, then settles with a small bounce
+                val img = starImages[revealedStars]
+                img.drawable = game.uiStyleFactory.skin.getDrawable("star-on")
+                img.setScale(2.2f)
+                img.rotation = -14f
+                img.color.a = 0f
+                img.addAction(Actions.parallel(
+                    Actions.fadeIn(0.18f),
+                    Actions.scaleTo(1f, 1f, 0.5f, Interpolation.swingOut),
+                    Actions.rotateTo(0f, 0.5f, Interpolation.swingOut)
+                ))
                 revealedStars++
                 game.audioManager.playCorrect()
-
-                val starString = StringBuilder("STARS: ")
-                for (i in 1..3) {
-                    starString.append(if (i <= revealedStars) "*" else ".")
-                }
-                starLabel.setText(starString.toString())
             }
         }
 

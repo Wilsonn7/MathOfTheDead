@@ -4,6 +4,7 @@ import com.badlogic.gdx.Input
 import com.badlogic.gdx.InputAdapter
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.InputEvent
+import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane
 import com.badlogic.gdx.scenes.scene2d.ui.Table
@@ -16,6 +17,8 @@ import com.example.mobiletechnologysolution.db.QuestionRepository
 import com.example.mobiletechnologysolution.db.SupabaseApiHelper
 import com.example.mobiletechnologysolution.graphics.MenuBackground
 import com.example.mobiletechnologysolution.ui.QuestionEditorOverlay
+import com.example.mobiletechnologysolution.ui.UiKit
+import com.example.mobiletechnologysolution.ui.UiPalette
 
 /**
  * Question Bank CRUD Screen displaying questions owned by logged-in user.
@@ -39,11 +42,16 @@ class QuestionBankScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
     init {
         screenName = "QUESTION BANK SCREEN"
 
+        val skin = game.uiStyleFactory.skin
+        stage.addActor(UiKit.scrim(skin, 0.72f).also { it.touchable = com.badlogic.gdx.scenes.scene2d.Touchable.disabled })
+
         val rootTable = Table()
         rootTable.setFillParent(true)
+        rootTable.top().pad(20f, UiKit.MARGIN, UiKit.MARGIN, UiKit.MARGIN)
 
-        // Top-Left Back Button
-        backBtn = TextButton("< BACK", game.uiStyleFactory.skin)
+        backBtn = TextButton("", skin, "secondary")
+        backBtn.clearChildren()
+        backBtn.add(Image(skin.getDrawable("back-icon")).also { it.color = Color(UiPalette.CHALK) }).size(40f)
         backBtn.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) {
                 game.audioManager.playClick()
@@ -51,21 +59,22 @@ class QuestionBankScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
             }
         })
 
+        syncStatusLabel = Label(friendlySync(SupabaseApiHelper.lastQuestionsSyncStatus), skin, "label")
+        val syncChip = Table()
+        syncChip.background = skin.getDrawable("chip-bg")
+        syncChip.pad(0f, 20f, 0f, 20f)
+        syncChip.add(syncStatusLabel)
+
         val topBar = Table()
-        topBar.add(backBtn).size(120f, 48f).left().expandX()
+        topBar.add(backBtn).size(UiKit.TOUCH).padRight(24f)
+        topBar.add(Label("BANK SOAL", skin, "h2")).left().expandX()
+        if (currentUser != null) topBar.add(syncChip).height(72f)
 
-        val header = Label("BANK SOAL (${currentUser?.username ?: "Guest"})", game.uiStyleFactory.skin, "title")
-        header.setFontScale(1.8f)
-        header.setColor(1.0f, 0.8f, 0.2f, 1.0f)
+        searchField = TextField("", skin)
+        searchField.messageText = "Cari soal…"
 
-        syncStatusLabel = Label(SupabaseApiHelper.lastQuestionsSyncStatus, game.uiStyleFactory.skin)
-        syncStatusLabel.setFontScale(0.95f)
-        syncStatusLabel.setColor(Color.CYAN)
-
-        searchField = TextField("", game.uiStyleFactory.skin)
-        searchField.messageText = "Cari Soal..."
-
-        val addBtn = TextButton("+ TAMBAH SOAL", game.uiStyleFactory.skin, "green")
+        val addBtn = TextButton("Tambah soal", skin, "primary")
+        withIcon(addBtn, "plus-icon")
         addBtn.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) {
                 game.audioManager.playClick()
@@ -73,47 +82,41 @@ class QuestionBankScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
             }
         })
 
-        statusLabel = Label("", game.uiStyleFactory.skin)
-        statusLabel.setColor(Color.RED)
+        statusLabel = Label("", skin, "body")
+        statusLabel.color = Color(UiPalette.SALAH)
 
         val actionBar = Table()
-        actionBar.defaults().pad(4f)
-        actionBar.add(searchField).width(240f)
-        actionBar.add(addBtn).size(160f, 44f)
+        actionBar.add(searchField).growX().height(92f).padRight(16f)
+        actionBar.add(addBtn).height(92f).minWidth(280f)
 
-        val scrollPane = ScrollPane(listTable, game.uiStyleFactory.skin)
+        val scrollPane = ScrollPane(listTable, skin)
         scrollPane.setFadeScrollBars(false)
+        scrollPane.setScrollingDisabled(true, false)
 
-        rootTable.add(topBar).fillX().padTop(10f).padLeft(15f).row()
-        rootTable.add(header).top().padTop(5f).padBottom(2f).row()
-        rootTable.add(syncStatusLabel).center().padBottom(6f).row()
+        rootTable.add(topBar).growX().height(UiKit.TOUCH).row()
 
         if (currentUser == null) {
-            // Guest Prompt Layout
-            val guestTable = Table()
-            guestTable.background = game.uiStyleFactory.drawable("panel-bg")
-            guestTable.pad(20f)
-
-            val guestL = Label("Silakan LOGIN terlebih dahulu untuk mengelola Bank Soal!", game.uiStyleFactory.skin)
-            guestL.setFontScale(1.1f)
-            guestL.setColor(Color.YELLOW)
-
-            val loginBtn = TextButton("LOGIN SEKARANG", game.uiStyleFactory.skin, "green")
+            val guestTable = UiKit.panel(skin, 32f, 40f)
+            val icon = Image(skin.getDrawable("book-icon")); icon.color = Color(UiPalette.CHALK_3)
+            guestTable.add(icon).size(80f).padBottom(12f).row()
+            guestTable.add(Label("Masuk dulu untuk membuat soal", skin, "h3")).padBottom(6f).row()
+            val guestL = Label("Soal buatanmu disimpan di akunmu dan bisa dipakai di Level Kustom.", skin, "body-dim")
+            guestL.setWrap(true)
+            guestL.setAlignment(com.badlogic.gdx.utils.Align.center)
+            guestTable.add(guestL).width(560f).padBottom(20f).row()
+            val loginBtn = TextButton("Masuk sekarang", skin, "primary")
             loginBtn.addListener(object : ClickListener() {
                 override fun clicked(event: InputEvent?, x: Float, y: Float) {
                     game.audioManager.playClick()
                     game.screenManager.showLogin()
                 }
             })
-
-            guestTable.add(guestL).padBottom(15f).row()
-            guestTable.add(loginBtn).size(220f, 50f)
-
-            rootTable.add(guestTable).center().padTop(30f).row()
+            guestTable.add(loginBtn).width(360f).height(UiKit.TOUCH)
+            rootTable.add(guestTable).expand().center().row()
         } else {
-            rootTable.add(actionBar).padBottom(5f).row()
-            rootTable.add(statusLabel).padBottom(5f).row()
-            rootTable.add(scrollPane).expand().fill().padBottom(10f).row()
+            rootTable.add(actionBar).growX().padTop(16f).row()
+            rootTable.add(statusLabel).left().padTop(4f).row()
+            rootTable.add(scrollPane).grow().padTop(8f).row()
             loadQuestions()
         }
 
@@ -149,25 +152,25 @@ class QuestionBankScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
                         val unsyncedLocal = localQuestions.filter { it.text.trim() !in remoteTexts }
 
                         if (unsyncedLocal.isNotEmpty()) {
-                            syncStatusLabel.setText("SYNCING (${unsyncedLocal.size} soal lokal)...")
-                            syncStatusLabel.setColor(Color.YELLOW)
+                            syncStatusLabel.setText("Menyinkronkan ${unsyncedLocal.size} soal…")
+                            syncStatusLabel.color = Color(UiPalette.KUNING)
                             var syncedCount = 0
 
                             for (unq in unsyncedLocal) {
                                 SupabaseApiHelper.syncQuestion(unq, targetOwnerId) { success, _, _ ->
                                     if (success) syncedCount++
                                     val totalSynced = remoteQuestions.size + syncedCount
-                                    syncStatusLabel.setText("SYNC OK ($totalSynced soal cloud)")
-                                    syncStatusLabel.setColor(Color.GREEN)
+                                    syncStatusLabel.setText("Tersinkron · $totalSynced soal")
+                                    syncStatusLabel.color = Color(UiPalette.BENAR)
                                 }
                             }
                         } else {
-                            syncStatusLabel.setText("SYNC OK (${remoteQuestions.size} soal cloud)")
-                            syncStatusLabel.setColor(Color.GREEN)
+                            syncStatusLabel.setText("Tersinkron · ${remoteQuestions.size} soal")
+                            syncStatusLabel.color = Color(UiPalette.BENAR)
                         }
                     } else {
-                        syncStatusLabel.setText("SYNC GAGAL HTTP $code")
-                        syncStatusLabel.setColor(Color.RED)
+                        syncStatusLabel.setText("Gagal sinkron (HTTP $code)")
+                        syncStatusLabel.color = Color(UiPalette.SALAH)
                     }
                 }
             }
@@ -175,34 +178,50 @@ class QuestionBankScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
     }
 
     private fun renderQuestionsList(questions: List<QuestionEntity>) {
+        val skin = game.uiStyleFactory.skin
         listTable.clear()
-        listTable.defaults().pad(6f).fillX()
+        listTable.top()
 
         if (questions.isEmpty()) {
-            val emptyL = Label("Belum ada soal. Klik '+ TAMBAH SOAL' untuk membuat soal baru!", game.uiStyleFactory.skin)
-            emptyL.setColor(Color.LIGHT_GRAY)
-            listTable.add(emptyL).center()
+            val empty = Table()
+            val icon = Image(skin.getDrawable("book-icon")); icon.color = Color(UiPalette.CHALK_3)
+            empty.add(icon).size(96f).padBottom(12f).row()
+            empty.add(Label("Belum ada soal", skin, "h3")).padBottom(6f).row()
+            val txt = Label("Soal buatanmu bisa dipakai di Level Kustom dan dibagikan ke teman.", skin, "body-dim")
+            txt.setWrap(true)
+            txt.setAlignment(com.badlogic.gdx.utils.Align.center)
+            empty.add(txt).width(620f).padBottom(18f).row()
+            val first = TextButton("Buat soal pertama", skin, "secondary")
+            withIcon(first, "plus-icon")
+            first.addListener(object : ClickListener() {
+                override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                    game.audioManager.playClick()
+                    openQuestionEditor(null)
+                }
+            })
+            empty.add(first).height(UiKit.TOUCH).minWidth(360f)
+            listTable.add(empty).expandX().center().padTop(40f)
             return
         }
 
         for (q in questions) {
             val rowTable = Table()
-            rowTable.background = game.uiStyleFactory.drawable("panel-bg")
-            rowTable.pad(8f)
+            rowTable.background = skin.getDrawable("panel-bg")
+            rowTable.pad(10f, 26f, 10f, 12f)
 
-            val textL = Label("${q.text} = ${q.answer}", game.uiStyleFactory.skin)
-            textL.setFontScale(1.1f)
-            textL.setColor(Color.WHITE)
+            val textL = Label(q.text, skin, "h3")
+            val ansL = Label("= ${q.answer}", skin, "h3")
+            ansL.color = Color(UiPalette.BENAR)
 
-            val editBtn = TextButton("EDIT", game.uiStyleFactory.skin)
+            val editBtn = TextButton("Ubah", skin, "secondary-small")
             editBtn.addListener(object : ClickListener() {
                 override fun clicked(event: InputEvent?, x: Float, y: Float) {
                     game.audioManager.playClick()
                     openQuestionEditor(q)
                 }
             })
-
-            val deleteBtn = TextButton("HAPUS", game.uiStyleFactory.skin)
+            val deleteBtn = TextButton("Hapus", skin, "ghost")
+            deleteBtn.label.color = Color(UiPalette.SALAH)
             deleteBtn.addListener(object : ClickListener() {
                 override fun clicked(event: InputEvent?, x: Float, y: Float) {
                     game.audioManager.playClick()
@@ -210,15 +229,32 @@ class QuestionBankScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
                 }
             })
 
-            val btnGroup = Table()
-            btnGroup.defaults().pad(3f).size(80f, 36f)
-            btnGroup.add(editBtn)
-            btnGroup.add(deleteBtn)
+            rowTable.add(textL).left()
+            rowTable.add(ansL).left().padLeft(14f).expandX()
+            rowTable.add(editBtn).width(150f).height(92f).padRight(10f)
+            rowTable.add(deleteBtn).width(150f).height(92f)
+            listTable.add(rowTable).growX().padBottom(10f).row()
+        }
+    }
 
-            rowTable.add(textL).left().expandX()
-            rowTable.add(btnGroup).right()
+    private fun withIcon(button: TextButton, icon: String) {
+        val label = button.label
+        button.clearChildren()
+        val img = Image(game.uiStyleFactory.skin.getDrawable(icon))
+        img.color = Color(button.style.fontColor)
+        button.add(img).size(30f).padRight(12f)
+        button.add(label)
+        button.pad(0f, 26f, 0f, 30f)
+    }
 
-            listTable.add(rowTable).row()
+    private fun friendlySync(raw: String): String {
+        val r = raw.trim()
+        return when {
+            r.isEmpty() -> "Belum sinkron"
+            r.startsWith("SYNC OK") -> "Tersinkron" + (Regex("\\((\\d+)").find(r)?.groupValues?.get(1)?.let { " · $it soal" } ?: "")
+            r.startsWith("SYNCING") -> "Menyinkronkan…"
+            r.contains("GAGAL") -> "Gagal sinkron"
+            else -> r
         }
     }
 

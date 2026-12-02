@@ -12,6 +12,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.badlogic.gdx.utils.Align
 import com.example.mobiletechnologysolution.MathOfTheDeadGame
+import com.example.mobiletechnologysolution.ui.UiPalette
 import com.example.mobiletechnologysolution.data.GameConfig
 import com.example.mobiletechnologysolution.db.CustomLevelEntity
 import com.example.mobiletechnologysolution.db.QuestionEntity
@@ -49,74 +50,76 @@ class CreateCustomLevelScreen(
         screenName = "CREATE CUSTOM LEVEL SCREEN V2"
         StepTrace.log("2. CreateCustomLevelScreen V2 constructor")
 
+        val skin = game.uiStyleFactory.skin
+        val dim = com.example.mobiletechnologysolution.ui.UiKit.scrim(skin, 0.78f)
+        dim.touchable = com.badlogic.gdx.scenes.scene2d.Touchable.disabled
+        stage.addActor(dim)
+
         val rootTable = Table()
         rootTable.setFillParent(true)
-        rootTable.pad(15f)
+        rootTable.pad(20f, 24f, 24f, 24f)
 
-        // Top Bar
-        val backBtn = TextButton("< BATAL", game.uiStyleFactory.skin)
+        // Top bar
+        val backBtn = TextButton("Batal", skin, "secondary-small")
+        val backLbl = backBtn.label
+        backBtn.clearChildren()
+        backBtn.add(com.badlogic.gdx.scenes.scene2d.ui.Image(skin.getDrawable("back-icon")).also { it.color = Color(UiPalette.CHALK) }).size(34f).padRight(8f)
+        backBtn.add(backLbl)
         backBtn.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) {
                 game.audioManager.playClick()
                 game.screenManager.showCustomLevelManager()
             }
         })
-
-        val headerL = Label(if (editingLevel == null) "BUAT LEVEL KUSTOM V2" else "EDIT LEVEL KUSTOM", game.uiStyleFactory.skin, "title")
-        headerL.setFontScale(1.4f)
-        headerL.setColor(1.0f, 0.8f, 0.2f, 1.0f)
-
+        val headerL = Label(if (editingLevel == null) "BUAT LEVEL" else "UBAH LEVEL", skin, "h2")
         val topBar = Table()
-        topBar.add(backBtn).size(120f, 44f).left()
-        topBar.add(headerL).center().expandX()
-        topBar.add().size(120f, 44f) // balancer
+        topBar.add(backBtn).height(96f).minWidth(180f).padRight(24f)
+        topBar.add(headerL).left().expandX()
 
-        // Form Section Left (Name & Map Theme Selector)
-        val leftCard = Table()
-        leftCard.background = game.uiStyleFactory.drawable("panel-bg")
-        leftCard.pad(12f)
-
-        val nameHeaderL = Label("1. NAMA LEVEL:", game.uiStyleFactory.skin)
-        nameHeaderL.setColor(Color.LIGHT_GRAY)
-
-        nameValueBtn = TextButton(levelName.ifEmpty { "[ KETUK UNTUK ISI NAMA ]" }, game.uiStyleFactory.skin)
+        // 1 · Name
+        val nameCard = Table()
+        nameCard.background = skin.getDrawable("panel-bg")
+        nameCard.pad(20f)
+        nameCard.top()
+        nameValueBtn = TextButton(levelName.ifEmpty { "Ketuk untuk isi nama" }, skin, "field")
+        nameValueBtn.label.setAlignment(Align.left)
+        nameValueBtn.label.setEllipsis(true)
+        nameValueBtn.getLabelCell().padLeft(22f).padRight(22f).minWidth(0f)
         nameValueBtn.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) {
                 game.audioManager.playClick()
                 promptLevelName()
             }
         })
+        nameCard.add(Label("1 · NAMA LEVEL", skin, "label")).left().padBottom(10f).row()
+        nameCard.add(nameValueBtn).growX().height(92f).row()
+        nameCard.add(Label("1–30 huruf", skin, "caption")).left().padTop(8f).row()
 
-        val mapHeaderL = Label("2. PILIH MAP 3D (1 - 10):", game.uiStyleFactory.skin)
-        mapHeaderL.setColor(Color.LIGHT_GRAY)
-
+        // 2 · Map
+        val mapCard = Table()
+        mapCard.background = skin.getDrawable("panel-bg")
+        mapCard.pad(20f)
+        mapCard.top()
         renderMapThemeGrid()
+        mapCard.add(Label("2 · PILIH PETA", skin, "label")).left().padBottom(8f).row()
+        mapCard.add(mapGridTable).grow().top()
 
-        leftCard.add(nameHeaderL).left().fillX().row()
-        leftCard.add(nameValueBtn).fillX().size(280f, 46f).padBottom(10f).row()
-        leftCard.add(mapHeaderL).left().fillX().padBottom(5f).row()
-        leftCard.add(mapGridTable).fillX().expandY().top().row()
-
-        // Form Section Right (Question Bank Selection)
+        // 3 · Questions
         val rightCard = Table()
-        rightCard.background = game.uiStyleFactory.drawable("panel-bg")
-        rightCard.pad(12f)
+        rightCard.background = skin.getDrawable("panel-bg")
+        rightCard.pad(20f)
+        rightCard.top()
 
-        val qHeaderL = Label("3. PILIH SOAL DARI BANK SOAL:", game.uiStyleFactory.skin)
-        qHeaderL.setColor(Color.LIGHT_GRAY)
+        countLabel = Label("0 / 30", skin, "label")
 
-        countLabel = Label("Dipilih: 0 / 30", game.uiStyleFactory.skin)
-        countLabel.setColor(Color.RED)
-
-        val selectAllBtn = TextButton("PILIH SEMUA", game.uiStyleFactory.skin)
+        val selectAllBtn = TextButton("Pilih semua", skin, "ghost")
         selectAllBtn.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) {
                 game.audioManager.playClick()
                 selectAllQuestions()
             }
         })
-
-        val clearAllBtn = TextButton("KOSONGKAN", game.uiStyleFactory.skin)
+        val clearAllBtn = TextButton("Kosongkan", skin, "ghost")
         clearAllBtn.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) {
                 game.audioManager.playClick()
@@ -126,57 +129,54 @@ class CreateCustomLevelScreen(
             }
         })
 
-        val batchBar = Table()
-        batchBar.add(selectAllBtn).size(110f, 38f).padRight(5f)
-        batchBar.add(clearAllBtn).size(110f, 38f)
-
         val qHeaderBar = Table()
-        qHeaderBar.add(qHeaderL).left().expandX()
-        qHeaderBar.add(countLabel).right().padRight(10f)
+        qHeaderBar.add(Label("3 · PILIH SOAL", skin, "label")).left().padRight(10f)
+        qHeaderBar.add(countLabel).left().expandX()
+        qHeaderBar.add(selectAllBtn).height(92f).padRight(8f)
+        qHeaderBar.add(clearAllBtn).height(92f)
 
-        val qScrollPane = ScrollPane(questionsTable, game.uiStyleFactory.skin)
+        val qScrollPane = ScrollPane(questionsTable, skin)
         qScrollPane.setFadeScrollBars(false)
+        qScrollPane.setScrollingDisabled(true, false)
 
-        rightCard.add(qHeaderBar).fillX().padBottom(5f).row()
-        rightCard.add(batchBar).left().padBottom(8f).row()
-        rightCard.add(qScrollPane).expand().fill().row()
+        rightCard.add(qHeaderBar).growX().padBottom(8f).row()
+        rightCard.add(qScrollPane).grow().row()
 
-        // Bottom Action Bar
-        statusLabel = Label("", game.uiStyleFactory.skin)
-        statusLabel.setColor(Color.YELLOW)
+        // Bottom bar
+        statusLabel = Label("", skin, "body-dim")
 
-        saveBtn = TextButton(if (editingLevel == null) "SIMPAN LEVEL" else "UPDATE LEVEL", game.uiStyleFactory.skin, "green")
+        saveBtn = TextButton(if (editingLevel == null) "Simpan level" else "Simpan perubahan", skin, "primary")
         saveBtn.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                if (saveBtn.isDisabled) return
                 game.audioManager.playClick()
                 saveCustomLevel()
             }
         })
 
         val bottomBar = Table()
-        bottomBar.add(statusLabel).left().expandX()
-
+        bottomBar.add(statusLabel).right().expandX().padRight(20f)
         if (editingLevel != null && !editingLevel.isReadOnly) {
-            val deleteBtn = TextButton("HAPUS LEVEL", game.uiStyleFactory.skin)
+            val deleteBtn = TextButton("Hapus level", skin, "ghost")
+            deleteBtn.label.color = Color(UiPalette.SALAH)
             deleteBtn.addListener(object : ClickListener() {
                 override fun clicked(event: InputEvent?, x: Float, y: Float) {
                     game.audioManager.playClick()
                     promptDeleteConfirmation()
                 }
             })
-            bottomBar.add(deleteBtn).size(140f, 46f).padRight(10f)
+            bottomBar.add(deleteBtn).height(96f).minWidth(200f).padRight(12f)
         }
+        bottomBar.add(saveBtn).width(380f).height(96f)
 
-        bottomBar.add(saveBtn).size(160f, 46f).right()
-
-        // Content Layout Split
         val contentSplit = Table()
-        contentSplit.add(leftCard).width(300f).expandY().fillY().padRight(10f)
-        contentSplit.add(rightCard).expand().fill()
+        contentSplit.add(nameCard).width(340f).growY().padRight(16f)
+        contentSplit.add(mapCard).growX().growY().uniformX().padRight(16f)
+        contentSplit.add(rightCard).grow().uniformX()
 
-        rootTable.add(topBar).fillX().padBottom(8f).row()
-        rootTable.add(contentSplit).expand().fill().padBottom(8f).row()
-        rootTable.add(bottomBar).fillX().row()
+        rootTable.add(topBar).growX().height(96f).padBottom(14f).row()
+        rootTable.add(contentSplit).grow().padBottom(14f).row()
+        rootTable.add(bottomBar).growX().row()
 
         stage.addActor(rootTable)
 
@@ -217,7 +217,7 @@ class CreateCustomLevelScreen(
                         statusLabel.setText("")
                     } else {
                         statusLabel.setText("Nama level harus 1-30 karakter!")
-                        statusLabel.setColor(Color.RED)
+                        statusLabel.color = Color(UiPalette.SALAH)
                     }
                     updateSaveButtonState()
                 }
@@ -233,7 +233,7 @@ class CreateCustomLevelScreen(
 
     private fun renderMapThemeGrid() {
         mapGridTable.clear()
-        mapGridTable.defaults().pad(3f).fillX()
+        mapGridTable.top()
 
         val themes = listOf(
             1 to "Perumahan",
@@ -249,15 +249,15 @@ class CreateCustomLevelScreen(
         )
 
         val grid = Table()
-        grid.defaults().pad(2f).size(130f, 36f)
+        grid.defaults().space(8f).growX().height(76f).uniformX()
 
         for ((idx, pair) in themes.withIndex()) {
             val themeNum = pair.first
             val themeName = pair.second
-
-            val btnStyle = if (selectedMapTheme == themeNum) "green" else "default"
-            val mapBtn = TextButton("L$themeNum: $themeName", game.uiStyleFactory.skin, btnStyle)
-
+            val selected = selectedMapTheme == themeNum
+            val mapBtn = TextButton("$themeNum. $themeName", game.uiStyleFactory.skin, if (selected) "primary-small" else "secondary-small")
+            mapBtn.label.setEllipsis(true)
+            mapBtn.getLabelCell().minWidth(0f)
             mapBtn.addListener(object : ClickListener() {
                 override fun clicked(event: InputEvent?, x: Float, y: Float) {
                     game.audioManager.playClick()
@@ -266,12 +266,11 @@ class CreateCustomLevelScreen(
                     updateSaveButtonState()
                 }
             })
-
-            grid.add(mapBtn)
+            grid.add(mapBtn).minWidth(0f)
             if ((idx + 1) % 2 == 0) grid.row()
         }
 
-        mapGridTable.add(grid).top().left()
+        mapGridTable.add(grid).growX().top()
     }
 
     private fun loadInitialData() {
@@ -303,15 +302,15 @@ class CreateCustomLevelScreen(
 
     private fun refreshQuestionsUI() {
         questionsTable.clear()
-        questionsTable.defaults().pad(3f).fillX()
+        questionsTable.top()
+        questionsTable.defaults().growX().padBottom(8f)
 
         if (userBankQuestions.isEmpty()) {
-            val emptyL = Label("Bank Soal kosong. Tambah soal terlebih dahulu di Bank Soal!", game.uiStyleFactory.skin)
-            emptyL.setColor(Color.RED)
+            val emptyL = Label("Bank soal masih kosong. Tambah soal dulu, lalu kembali ke sini.", game.uiStyleFactory.skin, "body-dim")
             emptyL.setWrap(true)
             emptyL.setAlignment(Align.center)
 
-            val goToBankBtn = TextButton("KE BANK SOAL", game.uiStyleFactory.skin, "green")
+            val goToBankBtn = TextButton("Ke Bank Soal", game.uiStyleFactory.skin, "secondary-small")
             goToBankBtn.addListener(object : ClickListener() {
                 override fun clicked(event: InputEvent?, x: Float, y: Float) {
                     game.audioManager.playClick()
@@ -319,8 +318,8 @@ class CreateCustomLevelScreen(
                 }
             })
 
-            questionsTable.add(emptyL).width(360f).padBottom(10f).row()
-            questionsTable.add(goToBankBtn).size(160f, 42f).center().row()
+            questionsTable.add(emptyL).width(380f).padTop(40f).padBottom(16f).row()
+            questionsTable.add(goToBankBtn).height(92f).minWidth(260f).center().row()
             return
         }
 
@@ -329,13 +328,14 @@ class CreateCustomLevelScreen(
 
             val rowTable = Table()
             rowTable.background = game.uiStyleFactory.drawable("panel-bg")
-            rowTable.pad(6f)
+            rowTable.pad(14f, 20f, 14f, 20f)
+            rowTable.background = game.uiStyleFactory.drawable(if (isSelected) "chip-bg" else "panel-bg")
 
-            val toggleBtn = TextButton(if (isSelected) "[ X ]" else "[   ]", game.uiStyleFactory.skin, if (isSelected) "green" else "default")
-            val textL = Label("${q.text} = ${q.answer}", game.uiStyleFactory.skin)
-            textL.setColor(if (isSelected) Color.GREEN else Color.WHITE)
-
-            rowTable.add(toggleBtn).size(50f, 36f).padRight(8f)
+            val box = com.badlogic.gdx.scenes.scene2d.ui.Image(game.uiStyleFactory.skin.get("check", com.badlogic.gdx.scenes.scene2d.ui.CheckBox.CheckBoxStyle::class.java).let { if (isSelected) it.checkboxOn else it.checkboxOff })
+            val textL = Label("${q.text} = ${q.answer}", game.uiStyleFactory.skin, "h3")
+            if (isSelected) textL.color = Color(UiPalette.KUNING)
+            rowTable.touchable = com.badlogic.gdx.scenes.scene2d.Touchable.enabled
+            rowTable.add(box).size(44f).padRight(16f)
             rowTable.add(textL).left().expandX()
 
             rowTable.addListener(object : ClickListener() {
@@ -346,7 +346,7 @@ class CreateCustomLevelScreen(
                     } else {
                         if (selectedQuestionIds.size >= 30) {
                             statusLabel.setText("Maksimal 30 soal terpilih!")
-                            statusLabel.setColor(Color.RED)
+                            statusLabel.color = Color(UiPalette.SALAH)
                             return
                         }
                         selectedQuestionIds.add(q.id)
@@ -360,8 +360,8 @@ class CreateCustomLevelScreen(
         }
 
         val count = selectedQuestionIds.size
-        countLabel.setText("Dipilih: $count / 30")
-        countLabel.setColor(if (count in 1..30) Color.GREEN else Color.RED)
+        countLabel.setText("$count / 30")
+        countLabel.color = Color(if (count in 1..30) UiPalette.BENAR else UiPalette.CHALK_3)
     }
 
     private fun selectAllQuestions() {
@@ -380,13 +380,14 @@ class CreateCustomLevelScreen(
 
         val isFormValid = isNameValid && isMapValid && isQuestionsValid
         saveBtn.isDisabled = !isFormValid
+        saveBtn.color.a = if (isFormValid) 1f else 0.38f
 
         if (!isNameValid) {
-            statusLabel.setText("Isi Nama Level (1-30 karakter).")
-            statusLabel.setColor(Color.YELLOW)
+            statusLabel.setText("Isi nama level dan pilih minimal 1 soal.")
+            statusLabel.color = Color(UiPalette.KUNING)
         } else if (!isQuestionsValid) {
-            statusLabel.setText("Pilih minimal 1 soal dari Bank Soal.")
-            statusLabel.setColor(Color.YELLOW)
+            statusLabel.setText("Pilih minimal 1 soal.")
+            statusLabel.color = Color(UiPalette.KUNING)
         } else {
             statusLabel.setText("")
         }
@@ -399,12 +400,12 @@ class CreateCustomLevelScreen(
 
         if (titleText.isEmpty() || qIds.isEmpty()) {
             statusLabel.setText("Mohon lengkapi nama dan minimal 1 soal!")
-            statusLabel.setColor(Color.RED)
+            statusLabel.color = Color(UiPalette.SALAH)
             return
         }
 
         statusLabel.setText("MENYIMPAN LEVEL...")
-        statusLabel.setColor(Color.YELLOW)
+        statusLabel.color = Color(UiPalette.KUNING)
 
         val shareCode = editingLevel?.shareCode?.ifEmpty { ShareCodeGenerator.generate() } ?: ShareCodeGenerator.generate()
 
@@ -417,7 +418,7 @@ class CreateCustomLevelScreen(
                     } else {
                         game.audioManager.playWrong()
                         statusLabel.setText("GAGAL: $msg")
-                        statusLabel.setColor(Color.RED)
+                        statusLabel.color = Color(UiPalette.SALAH)
                     }
                 }
             }
@@ -430,7 +431,7 @@ class CreateCustomLevelScreen(
                     } else {
                         game.audioManager.playWrong()
                         statusLabel.setText("GAGAL: $msg")
-                        statusLabel.setColor(Color.RED)
+                        statusLabel.color = Color(UiPalette.SALAH)
                     }
                 }
             }
@@ -440,32 +441,30 @@ class CreateCustomLevelScreen(
     private fun showLevelCreatedDialog(title: String, shareCode: String, levelId: Long) {
         val dialogTable = Table()
         dialogTable.background = game.uiStyleFactory.drawable("panel-bg")
-        dialogTable.pad(20f)
+        dialogTable.pad(32f, 40f, 32f, 40f)
 
-        val headerL = Label("LEVEL DIBUAT!", game.uiStyleFactory.skin, "title")
-        headerL.setColor(Color.GREEN)
+        val headerL = Label("LEVEL DIBUAT!", game.uiStyleFactory.skin, "h2")
+        headerL.color = Color(UiPalette.BENAR)
 
-        val titleL = Label("Judul: $title", game.uiStyleFactory.skin)
-        titleL.setFontScale(1.1f)
+        val titleL = Label(title, game.uiStyleFactory.skin, "h3")
 
-        val codeHeaderL = Label("KODE BERBAGI LEVEL:", game.uiStyleFactory.skin)
-        codeHeaderL.setColor(Color.LIGHT_GRAY)
+        val codeHeaderL = Label("KODE BERBAGI", game.uiStyleFactory.skin, "label")
+        codeHeaderL.color = Color(UiPalette.CHALK_3)
 
-        val codeValL = Label(shareCode, game.uiStyleFactory.skin, "title")
-        codeValL.setFontScale(2.2f)
-        codeValL.setColor(Color.YELLOW)
+        val codeValL = Label(shareCode, game.uiStyleFactory.skin, "h1")
+        codeValL.color = Color(UiPalette.KUNING)
 
-        val copyBtn = TextButton("SALIN KODE", game.uiStyleFactory.skin)
+        val copyBtn = TextButton("Salin kode", game.uiStyleFactory.skin, "secondary-small")
         copyBtn.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) {
                 game.audioManager.playClick()
                 Gdx.app.clipboard.contents = shareCode
                 statusLabel.setText("Kode '$shareCode' disalin ke clipboard!")
-                statusLabel.setColor(Color.GREEN)
+                statusLabel.color = Color(UiPalette.BENAR)
             }
         })
 
-        val playBtn = TextButton("MAIN", game.uiStyleFactory.skin, "green")
+        val playBtn = TextButton("Main", game.uiStyleFactory.skin, "primary-small")
         playBtn.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) {
                 game.audioManager.playClick()
@@ -484,7 +483,7 @@ class CreateCustomLevelScreen(
             }
         })
 
-        val closeBtn = TextButton("KEMBALI KE DAFTAR", game.uiStyleFactory.skin)
+        val closeBtn = TextButton("Ke daftar", game.uiStyleFactory.skin, "secondary-small")
         closeBtn.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) {
                 game.audioManager.playClick()
@@ -498,15 +497,17 @@ class CreateCustomLevelScreen(
         dialogTable.add(codeValL).center().padBottom(15f).row()
 
         val btnRow = Table()
-        btnRow.add(copyBtn).size(130f, 44f).padRight(8f)
-        btnRow.add(playBtn).size(130f, 44f).padRight(8f)
-        btnRow.add(closeBtn).size(160f, 44f)
+        btnRow.add(copyBtn).height(92f).minWidth(190f).padRight(12f)
+        btnRow.add(playBtn).height(92f).minWidth(160f).padRight(12f)
+        btnRow.add(closeBtn).height(92f).minWidth(190f)
 
         dialogTable.add(btnRow).center().row()
 
         val modalContainer = Table()
         modalContainer.setFillParent(true)
-        modalContainer.add(dialogTable).size(520f, 300f).center()
+        modalContainer.touchable = com.badlogic.gdx.scenes.scene2d.Touchable.enabled
+        modalContainer.background = game.uiStyleFactory.skin.newDrawable("white", Color(0.024f, 0.04f, 0.035f, 0.82f))
+        modalContainer.add(dialogTable).width(680f).center()
 
         stage.addActor(modalContainer)
     }
@@ -526,13 +527,13 @@ class CreateCustomLevelScreen(
                                     game.screenManager.showCustomLevelManager()
                                 } else {
                                     statusLabel.setText("GAGAL: $msg")
-                                    statusLabel.setColor(Color.RED)
+                                    statusLabel.color = Color(UiPalette.SALAH)
                                 }
                             }
                         }
                     } else {
                         statusLabel.setText("Penghapusan dibatalkan.")
-                        statusLabel.setColor(Color.LIGHT_GRAY)
+                        statusLabel.color = Color(UiPalette.CHALK_3)
                     }
                 }
             }

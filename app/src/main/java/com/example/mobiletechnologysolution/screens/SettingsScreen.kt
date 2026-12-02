@@ -1,151 +1,148 @@
 package com.example.mobiletechnologysolution.screens
 
 import com.badlogic.gdx.Gdx
-import com.badlogic.gdx.scenes.scene2d.InputEvent
+import com.badlogic.gdx.Input
+import com.badlogic.gdx.InputAdapter
+import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.scenes.scene2d.Actor
+import com.badlogic.gdx.scenes.scene2d.Touchable
+import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.Slider
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
-import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
+import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener
 import com.example.mobiletechnologysolution.MathOfTheDeadGame
 import com.example.mobiletechnologysolution.R
 import com.example.mobiletechnologysolution.audio.MusicManager
 import com.example.mobiletechnologysolution.data.GameConfig
 import com.example.mobiletechnologysolution.data.GameSettings
+import com.example.mobiletechnologysolution.ui.UiKit
+import com.example.mobiletechnologysolution.ui.UiPalette
 import java.util.Locale
 
 /**
- * Settings Screen for audio volumes, BGM Mute toggle, camera look sensitivity,
- * joystick invert Y toggle, 3D Zombie/Endpoint/Level Gallery launchers,
- * and haptic feedback toggles.
+ * Settings ("Pengaturan"): two groups, Suara (music on/off, music volume, effects volume) and
+ * Kontrol (look sensitivity, invert joystick). The three 3D galleries live in a small developer row.
+ * Settings are saved when leaving through the back button or the system Back key.
  */
 class SettingsScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
+
+    override val useMenuBackground: Boolean = true
 
     private val settings: GameSettings = game.progressManager.loadSettings()
 
     init {
         screenName = "SETTINGS SCREEN"
+        val skin = game.uiStyleFactory.skin
 
-        val rootTable = Table()
-        rootTable.setFillParent(true)
+        stage.addActor(UiKit.scrim(skin, 0.72f).also { it.touchable = Touchable.disabled })
 
-        val header = Label("AUDIO & CONTROLS SETTINGS", game.uiStyleFactory.skin, "title")
-        header.setFontScale(1.8f)
-        header.setColor(1.0f, 0.8f, 0.2f, 1.0f)
+        val root = Table()
+        root.setFillParent(true)
+        root.top().pad(20f, UiKit.MARGIN, UiKit.MARGIN, UiKit.MARGIN)
 
-        val panelTable = Table()
-        panelTable.background = game.uiStyleFactory.drawable("panel-bg")
-        panelTable.pad(15f)
-        panelTable.defaults().padBottom(8f)
+        root.add(UiKit.topBar(skin, "PENGATURAN", onBack = { saveAndLeave() })).growX().height(UiKit.TOUCH).colspan(2).row()
 
-        // 1. Music Volume & Mute Toggle
-        val muteBgmBtn = TextButton(if (MusicManager.isMuted) "BGM: MUTED (OFF)" else "BGM: MUSIC (ON)", game.uiStyleFactory.skin, "green")
-        muteBgmBtn.addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                val isMuted = MusicManager.toggleMute()
-                muteBgmBtn.setText(if (isMuted) "BGM: MUTED (OFF)" else "BGM: MUSIC (ON)")
+        // ---- Suara ----
+        val sound = UiKit.panel(skin, 24f, 32f)
+        sound.top()
+        sound.add(UiKit.sectionLabel(skin, "Suara")).left().padBottom(6f).row()
+
+        val musicBtn = TextButton(if (MusicManager.isMuted) "Mati" else "Nyala", skin, if (MusicManager.isMuted) "secondary-small" else "primary-small")
+        UiKit.onClick(musicBtn) {
+            val muted = MusicManager.toggleMute()
+            musicBtn.setText(if (muted) "Mati" else "Nyala")
+            musicBtn.style = skin.get(if (muted) "secondary-small" else "primary-small", TextButton.TextButtonStyle::class.java)
+        }
+        sound.add(row(skin, "Musik", null, musicBtn, 150f)).growX().row()
+        sound.add(sliderRow(skin, "Volume musik", 0f, 1f, settings.musicVolume, { "${(it * 100).toInt()}%" }) { settings.musicVolume = it }).growX().row()
+        sound.add(sliderRow(skin, "Volume efek", 0f, 1f, settings.sfxVolume, { "${(it * 100).toInt()}%" }) { settings.sfxVolume = it }).growX().row()
+
+        // ---- Kontrol ----
+        val control = UiKit.panel(skin, 24f, 32f)
+        control.top()
+        control.add(UiKit.sectionLabel(skin, "Kontrol")).left().padBottom(6f).row()
+        control.add(sliderRow(skin, "Sensitivitas lihat", GameConfig.MIN_LOOK_SENSITIVITY, GameConfig.MAX_LOOK_SENSITIVITY, settings.lookSensitivity,
+            { String.format(Locale.US, "%.2f", it).replace('.', ',') }) { settings.lookSensitivity = it }).growX().row()
+
+        val invertBtn = TextButton(if (settings.invertJoystickY) "Nyala" else "Mati", skin, if (settings.invertJoystickY) "primary-small" else "secondary-small")
+        UiKit.onClick(invertBtn) {
+            settings.invertJoystickY = !settings.invertJoystickY
+            invertBtn.setText(if (settings.invertJoystickY) "Nyala" else "Mati")
+            invertBtn.style = skin.get(if (settings.invertJoystickY) "primary-small" else "secondary-small", TextButton.TextButtonStyle::class.java)
+        }
+        control.add(row(skin, "Balik arah joystick", "Dorong ke atas = mundur", invertBtn, 150f)).growX().row()
+        val note = Label("Ukuran dan posisi joystick tetap mengikuti pengaturan yang sudah ada.", skin, "caption")
+        note.setWrap(true)
+        control.add(note).growX().left().padTop(8f).row()
+
+        root.add(sound).grow().padTop(16f).padRight(10f)
+        root.add(control).grow().padTop(16f).padLeft(10f).row()
+
+        // ---- Developer galleries ----
+        val dev = Table()
+        dev.add(UiKit.sectionLabel(skin, "Untuk developer").also { it.color = Color(UiPalette.CHALK_3) }).padRight(16f)
+        dev.add(UiKit.button(skin, "Galeri zombie", "ghost") { game.screenManager.showZombieGallery() }).height(92f).padRight(12f)
+        dev.add(UiKit.button(skin, "Galeri titik akhir", "ghost") { game.screenManager.showEndpointGallery() }).height(92f).padRight(12f)
+        dev.add(UiKit.button(skin, "Galeri level", "ghost") { game.screenManager.showLevelGallery() }).height(92f)
+        root.add(dev).left().colspan(2).padTop(16f)
+
+        stage.addActor(root)
+
+        inputMultiplexer.addProcessor(object : InputAdapter() {
+            override fun keyDown(keycode: Int): Boolean {
+                if (keycode == Input.Keys.BACK || keycode == Input.Keys.ESCAPE) {
+                    saveAndLeave()
+                    return true
+                }
+                return false
             }
         })
+    }
 
-        val musicLabel = Label("Music Volume: ${(settings.musicVolume * 100).toInt()}%", game.uiStyleFactory.skin)
-        val musicSlider = Slider(0f, 1f, 0.05f, false, game.uiStyleFactory.skin)
-        musicSlider.value = settings.musicVolume
-        musicSlider.addListener(object : ClickListener() {
-            override fun touchUp(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int) {
-                settings.musicVolume = musicSlider.value
-                musicLabel.setText("Music Volume: ${(settings.musicVolume * 100).toInt()}%")
+    private fun saveAndLeave() {
+        Gdx.app.log("Settings", "Leaving settings -> saving and navigating to MainMenuScreen")
+        game.progressManager.saveSettings(settings)
+        game.audioManager.updateSettings(settings)
+        game.audioManager.playClick()
+        game.screenManager.showMainMenu()
+    }
+
+    private fun row(skin: com.badlogic.gdx.scenes.scene2d.ui.Skin, title: String, sub: String?, control: Actor, controlWidth: Float): Table {
+        val t = Table()
+        val text = Table()
+        text.add(Label(title, skin, "h3")).left().row()
+        if (sub != null) text.add(Label(sub, skin, "caption")).left()
+        t.add(text).left().expandX()
+        t.add(control).width(controlWidth).height(UiKit.TOUCH)
+        t.padTop(8f).padBottom(8f)
+        return t
+    }
+
+    private fun sliderRow(
+        skin: com.badlogic.gdx.scenes.scene2d.ui.Skin,
+        title: String,
+        min: Float,
+        max: Float,
+        value: Float,
+        format: (Float) -> String,
+        onChange: (Float) -> Unit
+    ): Table {
+        val t = Table()
+        val valueLabel = Label(format(value), skin, "h3")
+        val slider = Slider(min, max, 0.05f, false, skin)
+        slider.value = value
+        slider.addListener(object : ChangeListener() {
+            override fun changed(event: ChangeEvent?, actor: Actor?) {
+                onChange(slider.value)
+                valueLabel.setText(format(slider.value))
             }
         })
-
-        // 2. SFX Volume
-        val sfxLabel = Label("SFX Volume: ${(settings.sfxVolume * 100).toInt()}%", game.uiStyleFactory.skin)
-        val sfxSlider = Slider(0f, 1f, 0.05f, false, game.uiStyleFactory.skin)
-        sfxSlider.value = settings.sfxVolume
-        sfxSlider.addListener(object : ClickListener() {
-            override fun touchUp(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int) {
-                settings.sfxVolume = sfxSlider.value
-                sfxLabel.setText("SFX Volume: ${(settings.sfxVolume * 100).toInt()}%")
-            }
-        })
-
-        // 3. Camera Look Sensitivity
-        val sensLabel = Label("Look Sensitivity: ${String.format(Locale.US, "%.2f", settings.lookSensitivity)}", game.uiStyleFactory.skin)
-        val sensSlider = Slider(GameConfig.MIN_LOOK_SENSITIVITY, GameConfig.MAX_LOOK_SENSITIVITY, 0.05f, false, game.uiStyleFactory.skin)
-        sensSlider.value = settings.lookSensitivity
-        sensSlider.addListener(object : ClickListener() {
-            override fun touchUp(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int) {
-                settings.lookSensitivity = sensSlider.value
-                sensLabel.setText("Look Sensitivity: ${String.format(Locale.US, "%.2f", settings.lookSensitivity)}")
-            }
-        })
-
-        // 4. Invert Joystick Y Toggle
-        val invertYBtn = TextButton(if (settings.invertJoystickY) "Invert Joystick Y: ON" else "Invert Joystick Y: OFF", game.uiStyleFactory.skin)
-        invertYBtn.addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                settings.invertJoystickY = !settings.invertJoystickY
-                invertYBtn.setText(if (settings.invertJoystickY) "Invert Joystick Y: ON" else "Invert Joystick Y: OFF")
-            }
-        })
-
-        // 5. 3D Gallery Launchers
-        val zombieGalleryBtn = TextButton("ZOMBIES 3D", game.uiStyleFactory.skin)
-        zombieGalleryBtn.addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                game.screenManager.showZombieGallery()
-            }
-        })
-
-        val endpointGalleryBtn = TextButton("3D ENDPOINTS GALLERY", game.uiStyleFactory.skin, "green")
-        endpointGalleryBtn.addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                game.screenManager.showEndpointGallery()
-            }
-        })
-
-        val levelGalleryBtn = TextButton("3D LEVELS GALLERY", game.uiStyleFactory.skin)
-        levelGalleryBtn.addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                game.screenManager.showLevelGallery()
-            }
-        })
-
-        // 6. Back / Save Button
-        val saveBtn = TextButton("SAVE & RETURN", game.uiStyleFactory.skin)
-        saveBtn.addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                Gdx.app.log("Settings", "CLICK SAVE & RETURN -> Navigating to MainMenuScreen")
-                game.progressManager.saveSettings(settings)
-                game.audioManager.updateSettings(settings)
-                game.audioManager.playClick()
-                game.screenManager.showMainMenu()
-            }
-        })
-
-        panelTable.add(muteBgmBtn).size(260f, 38f).row()
-        panelTable.add(musicLabel).left().row()
-        panelTable.add(musicSlider).width(350f).row()
-
-        panelTable.add(sfxLabel).left().row()
-        panelTable.add(sfxSlider).width(350f).row()
-
-        panelTable.add(sensLabel).left().row()
-        panelTable.add(sensSlider).width(350f).row()
-
-        val galleryTable = Table()
-        galleryTable.defaults().pad(3f).size(160f, 38f)
-        galleryTable.add(zombieGalleryBtn)
-        galleryTable.add(endpointGalleryBtn)
-
-        panelTable.add(invertYBtn).size(260f, 38f).row()
-        panelTable.add(galleryTable).row()
-        panelTable.add(levelGalleryBtn).size(260f, 38f).row()
-
-        rootTable.add(header).top().padTop(10f).padBottom(5f).row()
-        rootTable.add(panelTable).padBottom(10f).row()
-        rootTable.add(saveBtn).size(220f, 44f)
-
-        stage.addActor(rootTable)
+        t.add(Label(title, skin, "h3")).left().width(300f)
+        t.add(slider).growX().height(UiKit.TOUCH).padLeft(12f).padRight(16f)
+        t.add(valueLabel).right().width(90f)
+        return t
     }
 
     override fun show() {

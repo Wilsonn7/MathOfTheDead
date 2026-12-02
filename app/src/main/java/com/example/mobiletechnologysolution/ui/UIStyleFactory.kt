@@ -146,6 +146,14 @@ class UIStyleFactory : Disposable {
         skin.add("key-fn", buttonStyle(keyUp, keyDown, UiPalette.CHALK_2, buttonFont), TextButton.TextButtonStyle::class.java)
         skin.add("key-op", buttonStyle(keyUp, keyDown, UiPalette.KUNING, buttonFont), TextButton.TextButtonStyle::class.java)
         skin.add("key-go", buttonStyle(keyGoUp, keyGoDown, UiPalette.KUNING_INK, buttonFont), TextButton.TextButtonStyle::class.java)
+        // Input-looking button (opens the system text prompt)
+        skin.add("field", TextButton.TextButtonStyle().apply {
+            font = bodyFont
+            fontColor = UiPalette.CHALK
+            downFontColor = UiPalette.CHALK
+            up = field
+            down = fieldFocus
+        }, TextButton.TextButtonStyle::class.java)
 
         // Pause: round chip with two bars
         val pauseUp = createRoundIconDrawable(UiPalette.CHIP, UiPalette.LINE, UiPalette.CHALK, 96)

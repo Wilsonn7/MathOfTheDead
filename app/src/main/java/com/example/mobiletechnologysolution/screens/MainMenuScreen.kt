@@ -19,6 +19,8 @@ import com.example.mobiletechnologysolution.data.AdminManager
 import com.example.mobiletechnologysolution.data.GameConfig
 import com.example.mobiletechnologysolution.graphics.MenuBackground
 import com.example.mobiletechnologysolution.ui.AdminPanelDialog
+import com.example.mobiletechnologysolution.ui.UiKit
+import com.example.mobiletechnologysolution.ui.UiPalette
 import com.example.mobiletechnologysolution.utils.BootLog
 import com.example.mobiletechnologysolution.utils.InsetsProvider
 import kotlin.math.sin
@@ -55,107 +57,108 @@ class MainMenuScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
     init {
         screenName = "MAIN MENU SCREEN"
 
-        val rootTable = Table()
-        rootTable.setFillParent(true)
+        val skin = game.uiStyleFactory.skin
 
-        // Load App Logo Image
+        // Left: poster title, tagline and the main actions
+        val left = Table()
+        left.setFillParent(true)
+        left.left().bottom().pad(36f, 96f, 48f, 0f)
+
+        var logoImg: Image? = null
         try {
             val logoFile = Gdx.files.internal("app_icon.png")
             if (logoFile.exists()) {
                 val tex = Texture(logoFile)
                 appLogoTexture = tex
-                val logoImg = Image(tex)
-                rootTable.add(logoImg).size(90f, 90f).padBottom(5f).row()
+                logoImg = Image(tex)
             }
         } catch (e: Throwable) {
             Gdx.app.error("MainMenu", "Failed to load app_icon.png logo", e)
         }
-
-        // Account Header Bar (GUEST + LOGIN vs USER: <name> + LOGOUT)
-        val accountTable = Table()
-        accountTable.background = game.uiStyleFactory.drawable("panel-bg")
-        accountTable.pad(4f, 12f, 4f, 12f)
-
-        userLabel = Label("GUEST", game.uiStyleFactory.skin)
-        accountAuthBtn = TextButton("LOGIN", game.uiStyleFactory.skin)
-
-        accountAuthBtn.addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                Gdx.app.log("MainMenu", "[MainMenu] accountAuthBtn clicked")
-                game.audioManager.playClick()
-                if (game.userRepository.getCurrentUser() != null) {
-                    game.userRepository.logout()
-                    updateAccountHeaderState()
-                    lastError = "LOGOUT SUKSES"
-                } else {
-                    game.screenManager.showLogin()
+        logoImg?.let { logo ->
+            // Admin login is behind a 2-second long-press on the logo (same login flow as before)
+            logo.addListener(object : com.badlogic.gdx.scenes.scene2d.utils.ActorGestureListener(20f, 0.4f, 1.6f, 0.15f) {
+                override fun longPress(actor: com.badlogic.gdx.scenes.scene2d.Actor?, x: Float, y: Float): Boolean {
+                    if (AdminConfig.ADMIN_MODE_ENABLED) onAdminClicked()
+                    return true
                 }
+            })
+            left.add(logo).size(80f).left().padBottom(18f).row()
+        }
+
+        val small = Label("MATH OF THE", skin, "h2")
+        titleLabel = Label("DEAD", skin, "display")
+        val underline = Image(skin.getDrawable("white"))
+        underline.color = Color(UiPalette.KUNING)
+        val tagline = Label("Jawab soalnya, hancurkan zombinya.", skin, "body-dim")
+        left.add(small).left().row()
+        left.add(titleLabel).left().padTop(-6f).row()
+        left.add(underline).left().width(470f).height(9f).padTop(-4f).row()
+        left.add(tagline).left().padTop(12f).padBottom(30f).row()
+
+        playBtn = TextButton("MAIN", skin, "primary")
+        withIcon(playBtn, "play-icon", 30f)
+        UiKit.onClick(playBtn) { onPlayClicked() }
+
+        qBankBtn = TextButton("Bank Soal", skin, "secondary-small")
+        withIcon(qBankBtn, "book-icon", 32f)
+        UiKit.onClick(qBankBtn) { onQBankClicked() }
+
+        customLevelBtn = TextButton("Level Kustom", skin, "secondary-small")
+        withIcon(customLevelBtn, "grid-icon", 32f)
+        UiKit.onClick(customLevelBtn) { onCustomLevelClicked() }
+
+        val row2 = Table()
+        row2.add(qBankBtn).width(316f).height(UiKit.TOUCH).padRight(16f)
+        row2.add(customLevelBtn).width(316f).height(UiKit.TOUCH)
+        left.add(playBtn).left().width(648f).height(UiKit.TOUCH).padBottom(16f).row()
+        left.add(row2).left()
+        stage.addActor(left)
+
+        // Top right: account chip + settings
+        userLabel = Label("Tamu", skin, "h3")
+        accountAuthBtn = TextButton("Masuk", skin, "ghost")
+        UiKit.onClick(accountAuthBtn) {
+            Gdx.app.log("MainMenu", "[MainMenu] accountAuthBtn clicked")
+            game.audioManager.playClick()
+            if (game.userRepository.getCurrentUser() != null) {
+                game.userRepository.logout()
+                updateAccountHeaderState()
+                lastError = ""
+            } else {
+                game.screenManager.showLogin()
             }
-        })
+        }
+        val accountChip = Table()
+        accountChip.background = skin.getDrawable("chip-bg")
+        accountChip.pad(0f, 22f, 0f, 8f)
+        accountChip.add(userLabel).padRight(14f)
+        accountChip.add(accountAuthBtn).height(72f).minWidth(150f)
 
-        accountTable.add(userLabel).padRight(12f)
-        accountTable.add(accountAuthBtn).size(100f, 36f)
+        settingsBtn = TextButton("", skin, "secondary")
+        settingsBtn.clearChildren()
+        settingsBtn.add(Image(skin.getDrawable("sliders-icon")).also { it.color = Color(UiPalette.CHALK) }).size(40f)
+        UiKit.onClick(settingsBtn) { onSettingsClicked() }
 
-        titleLabel = Label(GameConfig.GAME_TITLE, game.uiStyleFactory.skin, "title")
-        titleLabel.setFontScale(2.4f)
-        titleLabel.setColor(1.0f, 0.2f, 0.2f, 1.0f)
+        val topRight = Table()
+        topRight.setFillParent(true)
+        topRight.top().right().pad(24f)
+        topRight.add(accountChip).height(UiKit.TOUCH).padRight(12f)
+        topRight.add(settingsBtn).size(UiKit.TOUCH)
+        stage.addActor(topRight)
 
-        playBtn = TextButton("PLAY GAME", game.uiStyleFactory.skin, "green")
-        playBtn.addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                onPlayClicked()
-            }
-        })
-
-        qBankBtn = TextButton("BANK SOAL", game.uiStyleFactory.skin)
-        qBankBtn.addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                onQBankClicked()
-            }
-        })
-
-        customLevelBtn = TextButton("LEVEL KUSTOM", game.uiStyleFactory.skin)
-        customLevelBtn.addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                onCustomLevelClicked()
-            }
-        })
-
-        settingsBtn = TextButton("SETTINGS", game.uiStyleFactory.skin)
-        settingsBtn.addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                onSettingsClicked()
-            }
-        })
-
-        exitBtn = TextButton("EXIT", game.uiStyleFactory.skin)
-        exitBtn.addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                onExitClicked()
-            }
-        })
-
-        rootTable.add(accountTable).padBottom(10f).row()
-        rootTable.add(titleLabel).padBottom(20f).row()
-
-        val mainBtns = Table()
-        mainBtns.defaults().pad(4f).size(300f, 52f)
-        mainBtns.add(playBtn).row()
-        mainBtns.add(qBankBtn).row()
-        mainBtns.add(customLevelBtn).row()
-
-        val subBtns = Table()
-        subBtns.defaults().pad(4f).size(146f, 44f)
-        subBtns.add(settingsBtn)
-        subBtns.add(exitBtn)
-
-        rootTable.add(mainBtns).row()
-        rootTable.add(subBtns).padTop(4f).row()
-
-        stage.addActor(rootTable)
+        // Bottom right: quit
+        exitBtn = TextButton("Keluar game", skin, "ghost")
+        withIcon(exitBtn, "exit-icon", 30f)
+        UiKit.onClick(exitBtn) { onExitClicked() }
+        val bottomRight = Table()
+        bottomRight.setFillParent(true)
+        bottomRight.bottom().right().pad(24f)
+        bottomRight.add(exitBtn).height(UiKit.TOUCH).minWidth(240f)
+        stage.addActor(bottomRight)
 
         // Absolute Top-Left ADMIN Button
-        adminBtn = TextButton(if (AdminManager.isAdmin) "ADMIN ON" else "ADMIN", game.uiStyleFactory.skin)
+        adminBtn = TextButton(if (AdminManager.isAdmin) "ADMIN ON" else "ADMIN", game.uiStyleFactory.skin, "ghost")
         updateAdminButtonState()
 
         adminBtn.addListener(object : ClickListener() {
@@ -216,13 +219,11 @@ class MainMenuScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
     private fun updateAccountHeaderState() {
         val currentUser = game.userRepository.getCurrentUser()
         if (currentUser != null) {
-            userLabel.setText("USER: ${currentUser.username}")
-            userLabel.setColor(Color.GREEN)
-            accountAuthBtn.setText("LOGOUT")
+            userLabel.setText(currentUser.username)
+            accountAuthBtn.setText("Keluar akun")
         } else {
-            userLabel.setText("GUEST")
-            userLabel.setColor(Color.YELLOW)
-            accountAuthBtn.setText("LOGIN")
+            userLabel.setText("Tamu")
+            accountAuthBtn.setText("Masuk")
         }
     }
 
@@ -239,14 +240,15 @@ class MainMenuScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
         val safeLeftWorld = (safeInsetLeftPx / screenW) * wWidth
         val safeTopWorld = (safeInsetTopPx / screenH) * wHeight
 
-        val btnWidth = 120f
-        val btnHeight = 48f
+        // The admin entry is the long-press on the logo; this chip only shows while admin mode is on
+        val btnWidth = 200f
+        val btnHeight = UiKit.TOUCH
 
-        val x = safeLeftWorld + (wWidth * 0.02f)
-        val y = wHeight - safeTopWorld - btnHeight - (wHeight * 0.03f)
+        val x = safeLeftWorld + 96f + 80f + 20f
+        val y = wHeight - safeTopWorld - btnHeight - 30f
 
         adminBtn.setBounds(x, y, btnWidth, btnHeight)
-        adminBtn.isVisible = AdminConfig.ADMIN_MODE_ENABLED
+        adminBtn.isVisible = AdminConfig.ADMIN_MODE_ENABLED && AdminManager.isAdmin
 
         if (!adminBtn.hasParent()) {
             stage.addActor(adminBtn)
@@ -267,11 +269,12 @@ class MainMenuScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
     private fun updateAdminButtonState() {
         if (AdminManager.isAdmin) {
             adminBtn.setText("ADMIN ON")
-            adminBtn.label.setColor(Color(0.2f, 0.85f, 0.35f, 1f))
+            adminBtn.label.color = Color(UiPalette.BENAR)
         } else {
             adminBtn.setText("ADMIN")
-            adminBtn.label.setColor(Color.WHITE)
+            adminBtn.label.color = Color(UiPalette.CHALK_2)
         }
+        adminBtn.isVisible = AdminConfig.ADMIN_MODE_ENABLED && AdminManager.isAdmin
     }
 
     private fun onAdminClicked() {
@@ -383,6 +386,16 @@ class MainMenuScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
         }
     }
 
+    /** Puts an icon in front of a TextButton's label, tinted like the label. */
+    private fun withIcon(button: TextButton, icon: String, size: Float) {
+        val label = button.label
+        button.clearChildren()
+        val img = Image(game.uiStyleFactory.skin.getDrawable(icon))
+        img.color = Color(button.style.fontColor)
+        button.add(img).size(size).padRight(14f)
+        button.add(label)
+    }
+
     private fun onPlayClicked() {
         val msg = "CLICK PLAY GAME -> Navigating to LevelSelect"
         Gdx.app.log("MainMenu", msg)
@@ -424,8 +437,6 @@ class MainMenuScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
         updateAdminButtonState()
         updateAccountHeaderState()
 
-        val pulse = sin(sceneTimer * 3.5f) * 0.15f + 0.85f
-        titleLabel.setColor(1.0f, 0.2f * pulse, 0.2f * pulse, 1.0f)
 
         viewport.apply()
         game.spriteBatch.projectionMatrix = viewport.camera.combined

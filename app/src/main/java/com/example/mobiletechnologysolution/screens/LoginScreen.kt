@@ -5,6 +5,10 @@ import com.badlogic.gdx.Input
 import com.badlogic.gdx.InputAdapter
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.InputEvent
+import com.badlogic.gdx.scenes.scene2d.ui.Image
+import com.badlogic.gdx.utils.Align
+import com.example.mobiletechnologysolution.ui.UiKit
+import com.example.mobiletechnologysolution.ui.UiPalette
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
@@ -40,11 +44,16 @@ class LoginScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
     init {
         screenName = "LOGIN SCREEN"
 
+        val skin = game.uiStyleFactory.skin
         val rootTable = Table()
         rootTable.setFillParent(true)
+        rootTable.background = skin.newDrawable("white", Color(0.024f, 0.04f, 0.035f, 0.5f))
 
-        // Top-Left Back Button
-        backBtn = TextButton("< BACK TO MAIN MENU", game.uiStyleFactory.skin)
+        backBtn = TextButton("Kembali", skin, "secondary-small")
+        val backLbl = backBtn.label
+        backBtn.clearChildren()
+        backBtn.add(Image(skin.getDrawable("back-icon")).also { it.color = Color(UiPalette.CHALK) }).size(34f).padRight(8f)
+        backBtn.add(backLbl)
         backBtn.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) {
                 Gdx.app.log("LoginScreen", "CLICK BACK -> Navigating to MainMenuScreen")
@@ -52,20 +61,21 @@ class LoginScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
                 game.screenManager.showMainMenu()
             }
         })
+        val topLeft = Table()
+        topLeft.setFillParent(true)
+        topLeft.top().left().pad(24f)
+        topLeft.add(backBtn).height(UiKit.TOUCH).minWidth(200f)
 
-        val topBar = Table()
-        topBar.add(backBtn).size(220f, 48f).left().expandX()
-
-        titleLabel = Label("PEMAIN LOGIN", game.uiStyleFactory.skin, "title")
-        titleLabel.setFontScale(1.8f)
-        titleLabel.setColor(1.0f, 0.8f, 0.2f, 1.0f)
+        titleLabel = Label("MASUK", skin, "h2")
 
         val formTable = Table()
-        formTable.background = game.uiStyleFactory.drawable("panel-bg")
-        formTable.pad(20f)
-        formTable.defaults().pad(6f).fillX()
+        formTable.background = skin.getDrawable("panel-bg")
+        formTable.pad(26f, 44f, 22f, 44f)
+        formTable.defaults().growX()
 
-        userBoxBtn = TextButton("USERNAME: [ _ ]", game.uiStyleFactory.skin)
+        userBoxBtn = TextButton("", skin, "field")
+        userBoxBtn.label.setAlignment(Align.left)
+        userBoxBtn.getLabelCell().padLeft(26f).padRight(26f)
         userBoxBtn.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) {
                 game.audioManager.playClick()
@@ -73,7 +83,9 @@ class LoginScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
             }
         })
 
-        passBoxBtn = TextButton("PASSWORD: [ _ ]", game.uiStyleFactory.skin)
+        passBoxBtn = TextButton("", skin, "field")
+        passBoxBtn.label.setAlignment(Align.left)
+        passBoxBtn.getLabelCell().padLeft(26f).padRight(26f)
         passBoxBtn.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) {
                 game.audioManager.playClick()
@@ -81,7 +93,7 @@ class LoginScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
             }
         })
 
-        submitBtn = TextButton("MASUK AKUN", game.uiStyleFactory.skin, "green")
+        submitBtn = TextButton("Masuk", skin, "primary")
         submitBtn.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) {
                 game.audioManager.playClick()
@@ -89,41 +101,42 @@ class LoginScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
             }
         })
 
-        modeToggleBtn = TextButton("BELUM PUNYA AKUN? DAFTAR SEKARANG", game.uiStyleFactory.skin)
+        modeToggleBtn = TextButton("Belum punya akun? Daftar", skin, "ghost")
+        modeToggleBtn.style = TextButton.TextButtonStyle(modeToggleBtn.style).also { it.up = null; it.down = null }
         modeToggleBtn.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) {
                 game.audioManager.playClick()
                 isRegisterMode = !isRegisterMode
                 statusLabel.setText("")
-
                 if (isRegisterMode) {
-                    titleLabel.setText("REGISTRASI AKUN BARU")
-                    submitBtn.setText("DAFTAR SEKARANG")
-                    modeToggleBtn.setText("SUDAH PUNYA AKUN? LOGIN SEKARANG")
+                    titleLabel.setText("DAFTAR")
+                    submitBtn.setText("Buat akun")
+                    modeToggleBtn.setText("Sudah punya akun? Masuk")
                 } else {
-                    titleLabel.setText("PEMAIN LOGIN")
-                    submitBtn.setText("MASUK AKUN")
-                    modeToggleBtn.setText("BELUM PUNYA AKUN? DAFTAR SEKARANG")
+                    titleLabel.setText("MASUK")
+                    submitBtn.setText("Masuk")
+                    modeToggleBtn.setText("Belum punya akun? Daftar")
                 }
             }
         })
 
-        // Enlarged, clear status message label
-        statusLabel = Label("", game.uiStyleFactory.skin)
-        statusLabel.setFontScale(1.15f)
-        statusLabel.setColor(Color.RED)
+        statusLabel = Label("", skin, "body")
+        statusLabel.setWrap(true)
+        statusLabel.setAlignment(Align.center)
 
-        formTable.add(userBoxBtn).height(72f).row()
-        formTable.add(passBoxBtn).height(72f).row()
-        formTable.add(submitBtn).height(72f).row()
-        formTable.add(modeToggleBtn).size(360f, 54f).row()
-        formTable.add(statusLabel).center().padTop(8f).row()
+        formTable.add(titleLabel).left().padBottom(12f).row()
+        formTable.add(Label("NAMA PENGGUNA", skin, "label")).left().padBottom(8f).row()
+        formTable.add(userBoxBtn).height(92f).padBottom(12f).row()
+        formTable.add(Label("KATA SANDI", skin, "label")).left().padBottom(8f).row()
+        formTable.add(passBoxBtn).height(92f).padBottom(8f).row()
+        formTable.add(statusLabel).padBottom(8f).row()
+        formTable.add(submitBtn).height(92f).padBottom(4f).row()
+        formTable.add(modeToggleBtn).height(92f)
 
-        rootTable.add(topBar).fillX().padTop(10f).padLeft(15f).row()
-        rootTable.add(titleLabel).padTop(10f).padBottom(15f).row()
-        rootTable.add(formTable).width(480f).padBottom(15f).row()
+        rootTable.add(formTable).width(640f)
 
         stage.addActor(rootTable)
+        stage.addActor(topLeft)
 
         // Handle Android Back Key / ESC key
         val backKeyProcessor = object : InputAdapter() {
@@ -171,41 +184,40 @@ class LoginScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
     }
 
     private fun updateFormDisplay() {
-        val userStr = if (typedUsername.isEmpty()) "[ _ ]" else "[ $typedUsername ]"
-        val passMasked = if (typedPassword.isEmpty()) "[ _ ]" else "[ ${"*".repeat(typedPassword.length)} ]"
-
-        userBoxBtn.setText("USERNAME: $userStr")
-        passBoxBtn.setText("PASSWORD: $passMasked")
+        userBoxBtn.setText(if (typedUsername.isEmpty()) "Ketuk untuk isi" else typedUsername)
+        userBoxBtn.label.color = Color(if (typedUsername.isEmpty()) UiPalette.CHALK_3 else UiPalette.CHALK)
+        passBoxBtn.setText(if (typedPassword.isEmpty()) "Ketuk untuk isi" else "•".repeat(typedPassword.length))
+        passBoxBtn.label.color = Color(if (typedPassword.isEmpty()) UiPalette.CHALK_3 else UiPalette.CHALK)
     }
 
     private fun submitAccountForm() {
         if (typedUsername.length !in 3..16) {
-            statusLabel.setText("Username harus 3 - 16 karakter!")
-            statusLabel.setColor(Color.RED)
+            statusLabel.setText("Nama pengguna harus 3–16 huruf.")
+            statusLabel.color = Color(UiPalette.SALAH)
             game.audioManager.playWrong()
             return
         }
         if (typedPassword.length < 6) {
-            statusLabel.setText("Password minimal 6 karakter!")
-            statusLabel.setColor(Color.RED)
+            statusLabel.setText("Kata sandi minimal 6 huruf.")
+            statusLabel.color = Color(UiPalette.SALAH)
             game.audioManager.playWrong()
             return
         }
 
         statusLabel.setText(if (isRegisterMode) "Mendaftarkan akun..." else "Memproses login...")
-        statusLabel.setColor(Color.YELLOW)
+        statusLabel.color = Color(UiPalette.KUNING)
 
         if (isRegisterMode) {
             game.userRepository.register(typedUsername, typedPassword) { success, msg, user ->
                 if (success) {
                     game.audioManager.playCorrect()
                     statusLabel.setText(msg)
-                    statusLabel.setColor(Color.GREEN)
+                    statusLabel.color = Color(UiPalette.BENAR)
                     game.screenManager.showMainMenu()
                 } else {
                     game.audioManager.playWrong()
                     statusLabel.setText(msg)
-                    statusLabel.setColor(Color.RED)
+                    statusLabel.color = Color(UiPalette.SALAH)
                 }
             }
         } else {
@@ -213,12 +225,12 @@ class LoginScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
                 if (success) {
                     game.audioManager.playCorrect()
                     statusLabel.setText(msg)
-                    statusLabel.setColor(Color.GREEN)
+                    statusLabel.color = Color(UiPalette.BENAR)
                     game.screenManager.showMainMenu()
                 } else {
                     game.audioManager.playWrong()
                     statusLabel.setText(msg)
-                    statusLabel.setColor(Color.RED)
+                    statusLabel.color = Color(UiPalette.SALAH)
                 }
             }
         }

@@ -782,7 +782,9 @@ class GameScreen(
             onMainMenu = {
                 game.screenManager.showLevelSelect()
             },
-            activeTheme = levelTheme
+            activeTheme = levelTheme,
+            zombiesBeaten = activeZombieIndex,
+            zombiesTotal = activeZombieCount
         )
         diedDialog?.showInStage(hudOverlay.stage)
     }

@@ -12,6 +12,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.example.mobiletechnologysolution.BuildConfig
 import com.example.mobiletechnologysolution.MathOfTheDeadGame
+import com.example.mobiletechnologysolution.ui.UiPalette
 import com.example.mobiletechnologysolution.data.GameConfig
 import com.example.mobiletechnologysolution.db.CustomLevelEntity
 import com.example.mobiletechnologysolution.db.CustomLevelRepository
@@ -45,11 +46,18 @@ class CustomLevelManagerScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
         screenName = "CUSTOM LEVEL MANAGER SCREEN"
         StepTrace.log("2. constructor layar dibuat")
 
+        val skin = game.uiStyleFactory.skin
+        val dim = com.example.mobiletechnologysolution.ui.UiKit.scrim(skin, 0.72f)
+        dim.touchable = com.badlogic.gdx.scenes.scene2d.Touchable.disabled
+        stage.addActor(dim)
+
         val rootTable = Table()
         rootTable.setFillParent(true)
+        rootTable.top().pad(20f, 24f, 24f, 24f)
 
-        // Top-Left Back Button
-        backBtn = TextButton("< BACK", game.uiStyleFactory.skin)
+        backBtn = TextButton("", skin, "secondary")
+        backBtn.clearChildren()
+        backBtn.add(com.badlogic.gdx.scenes.scene2d.ui.Image(skin.getDrawable("back-icon")).also { it.color = Color(UiPalette.CHALK) }).size(40f)
         backBtn.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) {
                 game.audioManager.playClick()
@@ -57,38 +65,11 @@ class CustomLevelManagerScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
             }
         })
 
-        // ASCII Cloud Icon Status ([☁ OK], [☁ --], [☁ ERR])
-        cloudIconLabel = Label("[☁ --]", game.uiStyleFactory.skin)
-        cloudIconLabel.setFontScale(1.2f)
-        cloudIconLabel.setColor(Color.LIGHT_GRAY)
+        cloudIconLabel = Label("[☁ --]", skin, "caption")
         cloudIconLabel.isVisible = GameConfig.SHOW_DEBUG_OVERLAY
 
-        val topBar = Table()
-        topBar.add(backBtn).size(120f, 48f).left().expandX()
-        topBar.add(cloudIconLabel).right().padRight(15f)
-
-        // Real Gradle BuildConfig BUILD_TIME Stamp (Shown ONLY if SHOW_DIAGNOSTICS is true)
-        if (GameConfig.SHOW_DIAGNOSTICS) {
-            val buildStampLabel = Label("BUILD ${BuildConfig.BUILD_TIME}", game.uiStyleFactory.skin)
-            buildStampLabel.setFontScale(0.85f)
-            buildStampLabel.setColor(Color.YELLOW)
-            topBar.add(buildStampLabel).right().padRight(15f)
-        }
-
-        val header = Label("CUSTOM LEVELS MANAGER (${currentUser?.username ?: "Guest"})", game.uiStyleFactory.skin, "title")
-        header.setFontScale(1.6f)
-        header.setColor(1.0f, 0.8f, 0.2f, 1.0f)
-
-        friendStatusLabel = Label("TEMAN: fetch belum dipanggil", game.uiStyleFactory.skin)
-        friendStatusLabel.setFontScale(0.95f)
-        friendStatusLabel.setColor(Color.LIGHT_GRAY)
-        friendStatusLabel.isVisible = GameConfig.SHOW_DEBUG_OVERLAY
-
-        statusLabel = Label("", game.uiStyleFactory.skin)
-        statusLabel.setFontScale(1.1f)
-        statusLabel.setColor(Color.RED)
-
-        val createBtn = TextButton("+ BUAT LEVEL KUSTOM", game.uiStyleFactory.skin, "green")
+        val createBtn = TextButton("Buat level", skin, "primary-small")
+        iconize(createBtn, "plus-icon")
         createBtn.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) {
                 game.audioManager.playClick()
@@ -97,7 +78,8 @@ class CustomLevelManagerScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
             }
         })
 
-        val enterCodeBtn = TextButton("MASUKKAN KODE", game.uiStyleFactory.skin)
+        val enterCodeBtn = TextButton("Masukkan kode", skin, "secondary-small")
+        iconize(enterCodeBtn, "key-icon")
         enterCodeBtn.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) {
                 game.audioManager.playClick()
@@ -105,19 +87,30 @@ class CustomLevelManagerScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
             }
         })
 
-        val actionBar = Table()
-        actionBar.add(createBtn).size(220f, 48f).padRight(10f)
-        actionBar.add(enterCodeBtn).size(180f, 48f)
+        val topBar = Table()
+        topBar.add(backBtn).size(96f).padRight(24f)
+        topBar.add(Label("LEVEL KUSTOM", skin, "h2")).left().expandX()
+        topBar.add(cloudIconLabel).padRight(12f)
+        if (GameConfig.SHOW_DIAGNOSTICS) {
+            topBar.add(Label("BUILD ${BuildConfig.BUILD_TIME}", skin, "caption")).padRight(12f)
+        }
+        topBar.add(enterCodeBtn).height(96f).padRight(12f)
+        topBar.add(createBtn).height(96f)
 
-        val scrollPane = ScrollPane(listTable, game.uiStyleFactory.skin)
+        friendStatusLabel = Label("TEMAN: fetch belum dipanggil", skin, "caption")
+        friendStatusLabel.isVisible = GameConfig.SHOW_DEBUG_OVERLAY
+
+        statusLabel = Label("", skin, "body")
+        statusLabel.color = Color(UiPalette.SALAH)
+
+        val scrollPane = ScrollPane(listTable, skin)
         scrollPane.setFadeScrollBars(false)
+        scrollPane.setScrollingDisabled(true, false)
 
-        rootTable.add(topBar).fillX().padTop(10f).padLeft(15f).row()
-        rootTable.add(header).top().padTop(5f).padBottom(2f).row()
-        rootTable.add(actionBar).center().padBottom(3f).row()
-        rootTable.add(friendStatusLabel).center().padBottom(3f).row()
-        rootTable.add(statusLabel).padBottom(5f).row()
-        rootTable.add(scrollPane).expand().fill().padBottom(10f).row()
+        rootTable.add(topBar).growX().height(96f).row()
+        rootTable.add(friendStatusLabel).left().row()
+        rootTable.add(statusLabel).left().padTop(4f).row()
+        rootTable.add(scrollPane).grow().padTop(8f).row()
 
         stage.addActor(rootTable)
 
@@ -157,6 +150,19 @@ class CustomLevelManagerScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
         val user = currentUser
         if (user == null) {
             friendStatusLabel.setText("TEMAN: fetch tidak dipanggil (user id = null)")
+            // Guest: explain why the list is empty and offer to sign in
+            listTable.clear()
+            listTable.top()
+            val guest = emptyState("grid-icon", "Masuk dulu untuk membuat level", "Level kustom disimpan di akunmu dan bisa dibagikan ke teman lewat kode.")
+            listTable.add(guest).growX().padTop(30f).row()
+            val loginBtn = TextButton("Masuk sekarang", game.uiStyleFactory.skin, "primary")
+            loginBtn.addListener(object : ClickListener() {
+                override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                    game.audioManager.playClick()
+                    game.screenManager.showLogin()
+                }
+            })
+            listTable.add(loginBtn).width(360f).height(96f).padTop(16f)
             return
         }
 
@@ -181,11 +187,11 @@ class CustomLevelManagerScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
                     if (friendSuccess) {
                         currentFriendLevels = friendLevelsList
                         friendStatusLabel.setText("TEMAN: GET HTTP $httpCode, ${friendLevelsList.size} level")
-                        friendStatusLabel.setColor(Color.CYAN)
+                        friendStatusLabel.color = Color(UiPalette.CHALK_2)
                         Gdx.app?.log("FriendLevels", "Rendered ${friendLevelsList.size} friend level cards onto UI")
                     } else {
                         friendStatusLabel.setText("TEMAN: GET HTTP $httpCode ($friendMsg)")
-                        friendStatusLabel.setColor(Color.RED)
+                        friendStatusLabel.color = Color(UiPalette.SALAH)
                         Gdx.app?.error("FriendLevels", "Fetch friend levels failed HTTP $httpCode: $friendMsg")
                     }
                     renderCombinedSections()
@@ -223,39 +229,73 @@ class CustomLevelManagerScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
         }
     }
 
+    private fun iconize(button: TextButton, icon: String) {
+        val label = button.label
+        button.clearChildren()
+        val img = com.badlogic.gdx.scenes.scene2d.ui.Image(game.uiStyleFactory.skin.getDrawable(icon))
+        img.color = Color(button.style.fontColor)
+        button.add(img).size(30f).padRight(12f)
+        button.add(label)
+        button.pad(0f, 24f, 0f, 28f)
+    }
+
+    private fun rowInfo(title: String, detail: String): Table {
+        val skin = game.uiStyleFactory.skin
+        val t = Table()
+        val titleL = Label(title, skin, "h3")
+        titleL.setEllipsis(true)
+        val detailL = Label(detail, skin, "label")
+        detailL.setWrap(true)
+        t.add(titleL).left().growX().minWidth(0f).row()
+        t.add(detailL).left().growX()
+        return t
+    }
+
+    private fun emptyState(icon: String, title: String, text: String): Table {
+        val skin = game.uiStyleFactory.skin
+        val t = Table()
+        t.background = skin.getDrawable("panel-bg")
+        t.pad(24f)
+        val img = com.badlogic.gdx.scenes.scene2d.ui.Image(skin.getDrawable(icon))
+        img.color = Color(UiPalette.CHALK_3)
+        t.add(img).size(64f).padRight(22f)
+        val col = Table()
+        col.add(Label(title, skin, "h3")).left().row()
+        val body = Label(text, skin, "body-dim")
+        body.setWrap(true)
+        col.add(body).left().growX()
+        t.add(col).growX().left()
+        return t
+    }
+
     private fun renderCombinedSections() {
         listTable.clear()
-        listTable.defaults().pad(6f).fillX()
+        listTable.top()
+        listTable.defaults().growX().padBottom(10f)
 
         // --- SECTION 1: LEVEL SAYA ---
-        val ownHeader = Label("--- LEVEL SAYA ---", game.uiStyleFactory.skin, "title")
-        ownHeader.setFontScale(1.1f)
-        ownHeader.setColor(1.0f, 0.8f, 0.2f, 1.0f)
-        listTable.add(ownHeader).left().padTop(5f).padBottom(5f).row()
+        val ownHeader = Label("LEVEL BUATANKU", game.uiStyleFactory.skin, "label")
+        listTable.add(ownHeader).left().padTop(4f).padBottom(4f).row()
 
         if (currentOwnLevels.isEmpty()) {
-            val emptyOwn = Label("Belum ada Level Kustom. Klik '+ BUAT LEVEL KUSTOM'!", game.uiStyleFactory.skin)
-            emptyOwn.setColor(Color.LIGHT_GRAY)
-            listTable.add(emptyOwn).center().padBottom(10f).row()
+            listTable.add(emptyState("grid-icon", "Belum ada level", "Tekan \"Buat level\", pilih peta dan soal dari bank soalmu.")).growX().padBottom(10f).row()
         } else {
             for (lvl in currentOwnLevels) {
                 val rowTable = Table()
                 rowTable.background = game.uiStyleFactory.drawable("panel-bg")
-                rowTable.pad(10f)
+                rowTable.pad(12f, 26f, 12f, 14f)
 
                 val themeName = GameConfig.getLevelInfo(lvl.themeLevel).title.substringAfter(": ")
-                val codeStr = if (lvl.shareCode.isNotEmpty()) " | KODE: ${lvl.shareCode}" else ""
+                val codeStr = if (lvl.shareCode.isNotEmpty()) " · Kode: ${lvl.shareCode}" else ""
 
-                val infoL = Label("${lvl.title} (${lvl.questionCount} Soal - Map L${lvl.themeLevel}: $themeName$codeStr) - Best: ${lvl.bestScore} PTS", game.uiStyleFactory.skin)
-                infoL.setFontScale(1.05f)
-                infoL.setColor(Color.WHITE)
+                val infoL = rowInfo(lvl.title, "${lvl.questionCount} soal · Peta: $themeName$codeStr · Skor terbaik: ${lvl.bestScore}")
 
-                val playBtn = TextButton("PLAY", game.uiStyleFactory.skin, "green")
+                val playBtn = TextButton("Main", game.uiStyleFactory.skin, "primary-small")
                 playBtn.addListener(object : ClickListener() {
                     override fun clicked(event: InputEvent?, x: Float, y: Float) {
                         if (lvl.questionCount < 1) {
                             statusLabel.setText("Butuh minimal 1 soal.")
-                            statusLabel.setColor(Color.RED)
+                            statusLabel.color = Color(UiPalette.SALAH)
                             game.audioManager.playWrong()
                             return
                         }
@@ -264,7 +304,7 @@ class CustomLevelManagerScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
                     }
                 })
 
-                val editBtn = TextButton("EDIT", game.uiStyleFactory.skin)
+                val editBtn = TextButton("Ubah", game.uiStyleFactory.skin, "secondary-small")
                 editBtn.addListener(object : ClickListener() {
                     override fun clicked(event: InputEvent?, x: Float, y: Float) {
                         game.audioManager.playClick()
@@ -272,7 +312,7 @@ class CustomLevelManagerScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
                     }
                 })
 
-                val deleteBtn = TextButton("HAPUS", game.uiStyleFactory.skin)
+                val deleteBtn = TextButton("Hapus", game.uiStyleFactory.skin, "ghost").also { it.label.color = Color(UiPalette.SALAH) }
                 deleteBtn.addListener(object : ClickListener() {
                     override fun clicked(event: InputEvent?, x: Float, y: Float) {
                         game.audioManager.playClick()
@@ -280,20 +320,20 @@ class CustomLevelManagerScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
                     }
                 })
 
-                val copyCodeBtn = TextButton("SALIN", game.uiStyleFactory.skin)
+                val copyCodeBtn = TextButton("Salin kode", game.uiStyleFactory.skin, "ghost")
                 copyCodeBtn.addListener(object : ClickListener() {
                     override fun clicked(event: InputEvent?, x: Float, y: Float) {
                         if (lvl.shareCode.isNotEmpty()) {
                             game.audioManager.playClick()
                             Gdx.app.clipboard.contents = lvl.shareCode
                             statusLabel.setText("Kode '${lvl.shareCode}' disalin ke clipboard!")
-                            statusLabel.setColor(Color.GREEN)
+                            statusLabel.color = Color(UiPalette.BENAR)
                         }
                     }
                 })
 
                 val btnGroup = Table()
-                btnGroup.defaults().pad(3f).size(70f, 38f)
+                btnGroup.defaults().padLeft(10f).height(92f).minWidth(130f)
                 btnGroup.add(playBtn)
                 btnGroup.add(editBtn)
                 btnGroup.add(deleteBtn)
@@ -301,7 +341,7 @@ class CustomLevelManagerScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
                     btnGroup.add(copyCodeBtn)
                 }
 
-                rowTable.add(infoL).left().expandX()
+                rowTable.add(infoL).left().expandX().fillX().minWidth(0f)
                 rowTable.add(btnGroup).right()
 
                 listTable.add(rowTable).row()
@@ -309,27 +349,22 @@ class CustomLevelManagerScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
         }
 
         // --- SECTION 2: LEVEL TEMAN ---
-        val friendHeader = Label("--- LEVEL TEMAN ---", game.uiStyleFactory.skin, "title")
-        friendHeader.setFontScale(1.1f)
-        friendHeader.setColor(0.3f, 0.8f, 1.0f, 1.0f)
-        listTable.add(friendHeader).left().padTop(15f).padBottom(5f).row()
+        val friendHeader = Label("LEVEL TEMAN", game.uiStyleFactory.skin, "label")
+        listTable.add(friendHeader).left().padTop(16f).padBottom(4f).row()
 
         if (currentFriendLevels.isEmpty()) {
-            val emptyFriend = Label("Belum ada Level Teman. Klik MASUKKAN KODE!", game.uiStyleFactory.skin)
-            emptyFriend.setColor(Color.LIGHT_GRAY)
-            listTable.add(emptyFriend).center().padBottom(10f).row()
+            listTable.add(emptyState("key-icon", "Belum ada level teman", "Minta kode dari temanmu, lalu tekan \"Masukkan kode\".")).growX().padBottom(10f).row()
         } else {
             for (flvl in currentFriendLevels) {
                 val rowTable = Table()
                 rowTable.background = game.uiStyleFactory.drawable("panel-bg")
-                rowTable.pad(10f)
+                rowTable.pad(12f, 26f, 12f, 14f)
 
                 val customLvl = flvl.customLevel
                 if (customLvl == null) {
-                    val deletedL = Label("Level ini sudah dihapus oleh pembuatnya (Kode Level ID: ${flvl.levelId})", game.uiStyleFactory.skin)
-                    deletedL.setColor(Color.RED)
+                    val deletedL = rowInfo("Level sudah dihapus", "Pembuatnya menghapus level ini (ID ${flvl.levelId}).")
 
-                    val removeLinkBtn = TextButton("HAPUS", game.uiStyleFactory.skin)
+                    val removeLinkBtn = TextButton("Hapus", game.uiStyleFactory.skin, "ghost").also { it.label.color = Color(UiPalette.SALAH) }
                     removeLinkBtn.addListener(object : ClickListener() {
                         override fun clicked(event: InputEvent?, x: Float, y: Float) {
                             game.audioManager.playClick()
@@ -337,29 +372,27 @@ class CustomLevelManagerScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
                         }
                     })
 
-                    rowTable.add(deletedL).left().expandX()
-                    rowTable.add(removeLinkBtn).right().size(80f, 38f)
+                    rowTable.add(deletedL).left().expandX().fillX().minWidth(0f)
+                    rowTable.add(removeLinkBtn).right().height(92f).minWidth(130f)
                 } else {
                     val themeName = GameConfig.getLevelInfo(customLvl.themeLevel).title.substringAfter(": ")
                     val creatorStr = "oleh ${customLvl.creatorUsername}"
-                    val codeStr = if (customLvl.shareCode.isNotEmpty()) " | KODE: ${customLvl.shareCode}" else ""
+                    val codeStr = if (customLvl.shareCode.isNotEmpty()) " · Kode: ${customLvl.shareCode}" else ""
 
-                    val infoL = Label("${customLvl.title} ($creatorStr) - ${customLvl.questionCount} Soal - Map L${customLvl.themeLevel}: $themeName$codeStr - Best: ${flvl.bestScore} PTS", game.uiStyleFactory.skin)
-                    infoL.setFontScale(1.05f)
-                    infoL.setColor(Color.CYAN)
+                    val infoL = rowInfo(customLvl.title, "$creatorStr · ${customLvl.questionCount} soal · Peta: $themeName$codeStr · Skor terbaik: ${flvl.bestScore}")
 
-                    val playBtn = TextButton("PLAY", game.uiStyleFactory.skin, "green")
+                    val playBtn = TextButton("Main", game.uiStyleFactory.skin, "primary-small")
                     playBtn.addListener(object : ClickListener() {
                         override fun clicked(event: InputEvent?, x: Float, y: Float) {
                             if (customLvl.questionCount <= 0) {
                                 statusLabel.setText("Level ini belum punya soal.")
-                                statusLabel.setColor(Color.RED)
+                                statusLabel.color = Color(UiPalette.SALAH)
                                 game.audioManager.playWrong()
                                 return
                             }
                             game.audioManager.playClick()
-                            statusLabel.setText("MEMUAT SOAL LEVEL TEMAN...")
-                            statusLabel.setColor(Color.YELLOW)
+                            statusLabel.setText("Memuat soal level teman…")
+                            statusLabel.color = Color(UiPalette.KUNING)
 
                             SupabaseApiHelper.fetchCustomLevelByShareCode(customLvl.shareCode) { success, msg, _, questions ->
                                 postToRenderThread {
@@ -368,7 +401,7 @@ class CustomLevelManagerScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
                                         game.screenManager.showFriendGame(fullFriendLevel)
                                     } else {
                                         statusLabel.setText(msg.ifEmpty { "Level ini belum punya soal." })
-                                        statusLabel.setColor(Color.RED)
+                                        statusLabel.color = Color(UiPalette.SALAH)
                                         game.audioManager.playWrong()
                                     }
                                 }
@@ -376,7 +409,7 @@ class CustomLevelManagerScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
                         }
                     })
 
-                    val removeLinkBtn = TextButton("HAPUS", game.uiStyleFactory.skin)
+                    val removeLinkBtn = TextButton("Hapus", game.uiStyleFactory.skin, "ghost").also { it.label.color = Color(UiPalette.SALAH) }
                     removeLinkBtn.addListener(object : ClickListener() {
                         override fun clicked(event: InputEvent?, x: Float, y: Float) {
                             game.audioManager.playClick()
@@ -384,27 +417,27 @@ class CustomLevelManagerScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
                         }
                     })
 
-                    val copyCodeBtn = TextButton("SALIN", game.uiStyleFactory.skin)
+                    val copyCodeBtn = TextButton("Salin kode", game.uiStyleFactory.skin, "ghost")
                     copyCodeBtn.addListener(object : ClickListener() {
                         override fun clicked(event: InputEvent?, x: Float, y: Float) {
                             if (customLvl.shareCode.isNotEmpty()) {
                                 game.audioManager.playClick()
                                 Gdx.app.clipboard.contents = customLvl.shareCode
                                 statusLabel.setText("Kode '${customLvl.shareCode}' disalin!")
-                                statusLabel.setColor(Color.GREEN)
+                                statusLabel.color = Color(UiPalette.BENAR)
                             }
                         }
                     })
 
                     val btnGroup = Table()
-                    btnGroup.defaults().pad(3f).size(70f, 38f)
+                    btnGroup.defaults().padLeft(10f).height(92f).minWidth(130f)
                     btnGroup.add(playBtn)
                     btnGroup.add(removeLinkBtn)
                     if (customLvl.shareCode.isNotEmpty()) {
                         btnGroup.add(copyCodeBtn)
                     }
 
-                    rowTable.add(infoL).left().expandX()
+                    rowTable.add(infoL).left().expandX().fillX().minWidth(0f)
                     rowTable.add(btnGroup).right()
                 }
 
@@ -422,13 +455,13 @@ class CustomLevelManagerScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
                     val code = codeStr.trim().uppercase()
                     if (!ShareCodeGenerator.isValid(code)) {
                         statusLabel.setText("Kode '$code' tidak valid! Harus 6 karakter alfanumerik.")
-                        statusLabel.setColor(Color.RED)
+                        statusLabel.color = Color(UiPalette.SALAH)
                         game.audioManager.playWrong()
                         return@postToRenderThread
                     }
 
                     statusLabel.setText("MENCARI LEVEL KODE '$code'...")
-                    statusLabel.setColor(Color.YELLOW)
+                    statusLabel.color = Color(UiPalette.KUNING)
 
                     // Lookup custom level from Supabase by share_code
                     SupabaseApiHelper.fetchCustomLevelByShareCode(code) { success, msg, customLevel, _ ->
@@ -443,12 +476,12 @@ class CustomLevelManagerScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
                                             if (addSuccess) {
                                                 game.audioManager.playCorrect()
                                                 statusLabel.setText("Level '${customLevel.title}' berhasil ditambahkan ke Level Teman!")
-                                                statusLabel.setColor(Color.GREEN)
+                                                statusLabel.color = Color(UiPalette.BENAR)
                                                 loadCustomLevels()
                                             } else {
                                                 game.audioManager.playWrong()
                                                 statusLabel.setText(addMsg)
-                                                statusLabel.setColor(Color.RED)
+                                                statusLabel.color = Color(UiPalette.SALAH)
                                             }
                                         }
                                     }
@@ -456,7 +489,7 @@ class CustomLevelManagerScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
                             } else {
                                 game.audioManager.playWrong()
                                 statusLabel.setText(msg.ifEmpty { "Kode '$code' tidak ditemukan!" })
-                                statusLabel.setColor(Color.RED)
+                                statusLabel.color = Color(UiPalette.SALAH)
                             }
                         }
                     }
@@ -476,25 +509,25 @@ class CustomLevelManagerScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
                 postToRenderThread {
                     if (inputStr.trim().equals("YA", ignoreCase = true)) {
                         statusLabel.setText("MENGHAPUS LEVEL...")
-                        statusLabel.setColor(Color.YELLOW)
+                        statusLabel.color = Color(UiPalette.KUNING)
 
                         levelRepo.deleteCustomLevel(lvl.id, user.id) { success, msg ->
                             postToRenderThread {
                                 if (success) {
                                     game.audioManager.playCorrect()
                                     statusLabel.setText("Level dihapus dari cloud!")
-                                    statusLabel.setColor(Color.GREEN)
+                                    statusLabel.color = Color(UiPalette.BENAR)
                                     loadCustomLevels()
                                 } else {
                                     game.audioManager.playWrong()
                                     statusLabel.setText("GAGAL: $msg")
-                                    statusLabel.setColor(Color.RED)
+                                    statusLabel.color = Color(UiPalette.SALAH)
                                 }
                             }
                         }
                     } else {
                         statusLabel.setText("Penghapusan level dibatalkan.")
-                        statusLabel.setColor(Color.LIGHT_GRAY)
+                        statusLabel.color = Color(UiPalette.CHALK_3)
                     }
                 }
             }
@@ -506,19 +539,19 @@ class CustomLevelManagerScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
 
     private fun removeFriendLevelLink(userId: Long, levelId: Long) {
         statusLabel.setText("MENGHAPUS LEVEL TEMAN...")
-        statusLabel.setColor(Color.YELLOW)
+        statusLabel.color = Color(UiPalette.KUNING)
 
         SupabaseApiHelper.removeFriendLevel(userId, levelId) { success, msg ->
             postToRenderThread {
                 if (success) {
                     game.audioManager.playCorrect()
                     statusLabel.setText("Level Teman dihapus dari daftar!")
-                    statusLabel.setColor(Color.GREEN)
+                    statusLabel.color = Color(UiPalette.BENAR)
                     loadCustomLevels()
                 } else {
                     game.audioManager.playWrong()
                     statusLabel.setText("GAGAL: $msg")
-                    statusLabel.setColor(Color.RED)
+                    statusLabel.color = Color(UiPalette.SALAH)
                 }
             }
         }
