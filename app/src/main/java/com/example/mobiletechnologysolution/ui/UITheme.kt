@@ -45,7 +45,7 @@ data class UITheme(
             return when (levelNumber.coerceIn(1, 10)) {
                 1 -> UITheme(
                     levelNumber = 1,
-                    levelTitle = "LEVEL 1: SUBURBAN OUTBREAK",
+                    levelTitle = "LEVEL 1: PERUMAHAN",
                     primaryAccent = Color(1.0f, 0.55f, 0.0f, 1f), // Sunset Orange #FF8C00
                     secondaryAccent = Color(0.70f, 0.13f, 0.13f, 1f), // Brick Red #B22222
                     glassPanelBg = Color(0.10f, 0.07f, 0.04f, 0.88f),
@@ -58,7 +58,7 @@ data class UITheme(
                 )
                 2 -> UITheme(
                     levelNumber = 2,
-                    levelTitle = "LEVEL 2: HOSPITAL CORRIDOR",
+                    levelTitle = "LEVEL 2: RUMAH SAKIT",
                     primaryAccent = Color(0.50f, 1.0f, 0.83f, 1f), // Medical Teal #7FFFD4
                     secondaryAccent = Color(0.86f, 0.08f, 0.24f, 1f), // Blood Red #DC143C
                     glassPanelBg = Color(0.04f, 0.07f, 0.10f, 0.88f),
@@ -71,7 +71,7 @@ data class UITheme(
                 )
                 3 -> UITheme(
                     levelNumber = 3,
-                    levelTitle = "LEVEL 3: ABANDONED WAREHOUSE",
+                    levelTitle = "LEVEL 3: GUDANG",
                     primaryAccent = Color(1.0f, 0.84f, 0.0f, 1f), // Industrial Yellow #FFD700
                     secondaryAccent = Color(0.44f, 0.50f, 0.56f, 1f), // Steel Gray #708090
                     glassPanelBg = Color(0.08f, 0.08f, 0.08f, 0.90f),
@@ -84,7 +84,7 @@ data class UITheme(
                 )
                 4 -> UITheme(
                     levelNumber = 4,
-                    levelTitle = "LEVEL 4: FOGGY WOODS",
+                    levelTitle = "LEVEL 4: HUTAN BERKABUT",
                     primaryAccent = Color(0.24f, 0.70f, 0.44f, 1f), // Moss Green #3CB371
                     secondaryAccent = Color(0.55f, 0.35f, 0.17f, 1f), // Earth Brown #8B5A2B
                     glassPanelBg = Color(0.04f, 0.10f, 0.06f, 0.88f),
@@ -97,7 +97,7 @@ data class UITheme(
                 )
                 5 -> UITheme(
                     levelNumber = 5,
-                    levelTitle = "LEVEL 5: METRO STATION",
+                    levelTitle = "LEVEL 5: STASIUN METRO",
                     primaryAccent = Color(0.12f, 0.56f, 1.0f, 1f), // Metro Blue #1E90FF
                     secondaryAccent = Color(1.0f, 0.76f, 0.03f, 1f), // Platform Yellow #FFC107
                     glassPanelBg = Color(0.05f, 0.09f, 0.15f, 0.88f),
@@ -110,7 +110,7 @@ data class UITheme(
                 )
                 6 -> UITheme(
                     levelNumber = 6,
-                    levelTitle = "LEVEL 6: SECRET LAB",
+                    levelTitle = "LEVEL 6: LAB RAHASIA",
                     primaryAccent = Color(0.0f, 1.0f, 1.0f, 1f), // Cyan Hologram #00FFFF
                     secondaryAccent = Color(0.0f, 1.0f, 0.50f, 1f), // Bio Green #00FF7F
                     glassPanelBg = Color(0.03f, 0.10f, 0.11f, 0.90f),
@@ -123,7 +123,7 @@ data class UITheme(
                 )
                 7 -> UITheme(
                     levelNumber = 7,
-                    levelTitle = "LEVEL 7: ANCIENT CATACOMBS",
+                    levelTitle = "LEVEL 7: GEREJA TUA",
                     primaryAccent = Color(0.58f, 0.44f, 0.86f, 1f), // Dark Purple #9370DB
                     secondaryAccent = Color(0.85f, 0.65f, 0.13f, 1f), // Faded Gold #DAA520
                     glassPanelBg = Color(0.09f, 0.06f, 0.11f, 0.90f),
@@ -136,7 +136,7 @@ data class UITheme(
                 )
                 8 -> UITheme(
                     levelNumber = 8,
-                    levelTitle = "LEVEL 8: MILITARY OUTPOST",
+                    levelTitle = "LEVEL 8: PELABUHAN",
                     primaryAccent = Color(0.42f, 0.56f, 0.14f, 1f), // Military Green #6B8E23
                     secondaryAccent = Color(1.0f, 0.27f, 0.0f, 1f), // Orange Alert #FF4500
                     glassPanelBg = Color(0.07f, 0.09f, 0.06f, 0.90f),
@@ -149,7 +149,7 @@ data class UITheme(
                 )
                 9 -> UITheme(
                     levelNumber = 9,
-                    levelTitle = "LEVEL 9: RUINED MALL",
+                    levelTitle = "LEVEL 9: KOTA HANCUR",
                     primaryAccent = Color(0.80f, 0.36f, 0.36f, 1f), // Smoky Red #CD5C5C
                     secondaryAccent = Color(1.0f, 0.39f, 0.28f, 1f), // Flame Orange #FF6347
                     glassPanelBg = Color(0.10f, 0.06f, 0.06f, 0.90f),
@@ -162,7 +162,7 @@ data class UITheme(
                 )
                 10 -> UITheme(
                     levelNumber = 10,
-                    levelTitle = "LEVEL 10: THE BOSS CITADEL",
+                    levelTitle = "LEVEL 10: BUNKER",
                     primaryAccent = Color(1.0f, 0.0f, 0.0f, 1f), // Alarm Crimson Red #FF0000
                     secondaryAccent = Color(1.0f, 0.84f, 0.0f, 1f), // Alarm Gold #FFD700
                     glassPanelBg = Color(0.10f, 0.0f, 0.0f, 0.92f),

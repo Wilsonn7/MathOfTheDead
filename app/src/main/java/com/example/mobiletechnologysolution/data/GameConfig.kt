@@ -117,16 +117,16 @@ object GameConfig {
     )
 
     val LEVEL_SPECS = listOf(
-        LevelSpec(1, "Level 1: Suburban Outbreak", "Penjumlahan & Pengurangan Sederhana (1..20)", 6, EnvironmentTheme.CITY_STREET, 1001L, ThemeSpec(-0.3f, -0.9f, -0.3f, CelestialBody.SUN_DAY)),
-        LevelSpec(2, "Level 2: Industrial Wasteland", "Perkalian Dasar (1..10)", 8, EnvironmentTheme.HOSPITAL, 2002L, ThemeSpec(-0.5f, -0.7f, -0.5f, CelestialBody.SUN_SET)),
-        LevelSpec(3, "Level 3: Abandoned Highway", "Pembagian Sederhana Tanpa Sisa", 10, EnvironmentTheme.WAREHOUSE, 3003L, ThemeSpec(-0.2f, -0.8f, -0.4f, CelestialBody.MOON_FULL)),
-        LevelSpec(4, "Level 4: Foggy Woods", "Operasi Campuran Sederhana (+, -)", 12, EnvironmentTheme.MISTY_FOREST, 4004L, ThemeSpec(-0.4f, -0.6f, -0.3f, CelestialBody.MOON_CRESCENT)),
-        LevelSpec(5, "Level 5: Desert Highway", "Operasi Campuran Perkalian & Penjumlahan", 14, EnvironmentTheme.METRO_TUNNEL, 5005L, ThemeSpec(-0.1f, -0.9f, -0.2f, CelestialBody.NONE)),
-        LevelSpec(6, "Level 6: Toxic Facility", "Persamaan Sederhana (Mencari X)", 16, EnvironmentTheme.SECRET_LAB, 6006L, ThemeSpec(-0.6f, -0.8f, -0.1f, CelestialBody.NONE)),
-        LevelSpec(7, "Level 7: Midnight Canyon", "Perkalian Dua Digit Sederhana", 18, EnvironmentTheme.DARK_CATACOMBS, 7007L, ThemeSpec(-0.2f, -0.5f, -0.2f, CelestialBody.BLOOD_MOON)),
-        LevelSpec(8, "Level 8: Ruined City Center", "Pembagian & Penjumlahan Campuran", 20, EnvironmentTheme.MILITARY_BASE, 8008L, ThemeSpec(-0.4f, -0.8f, -0.4f, CelestialBody.MOON_FULL)),
-        LevelSpec(9, "Level 9: Blizzard Pass", "Persamaan Dua Langkah", 22, EnvironmentTheme.RUINED_MALL, 9009L, ThemeSpec(-0.3f, -0.7f, -0.5f, CelestialBody.MOON_CRESCENT)),
-        LevelSpec(10, "Level 10: Safe Zone Perimeter", "Ujian Akhir Matematika Dead Zone", 25, EnvironmentTheme.BOSS_CITADEL, 1010L, ThemeSpec(-0.5f, -0.9f, -0.5f, CelestialBody.BLOOD_MOON))
+        LevelSpec(1, "Level 1: Perumahan", "Penjumlahan & Pengurangan Sederhana (1..20)", 6, EnvironmentTheme.CITY_STREET, 1001L, ThemeSpec(-0.3f, -0.9f, -0.3f, CelestialBody.SUN_DAY)),
+        LevelSpec(2, "Level 2: Rumah Sakit", "Perkalian Dasar (1..10)", 8, EnvironmentTheme.HOSPITAL, 2002L, ThemeSpec(-0.5f, -0.7f, -0.5f, CelestialBody.SUN_SET)),
+        LevelSpec(3, "Level 3: Gudang", "Pembagian Sederhana Tanpa Sisa", 10, EnvironmentTheme.WAREHOUSE, 3003L, ThemeSpec(-0.2f, -0.8f, -0.4f, CelestialBody.MOON_FULL)),
+        LevelSpec(4, "Level 4: Hutan Berkabut", "Operasi Campuran Sederhana (+, -)", 12, EnvironmentTheme.MISTY_FOREST, 4004L, ThemeSpec(-0.4f, -0.6f, -0.3f, CelestialBody.MOON_CRESCENT)),
+        LevelSpec(5, "Level 5: Stasiun Metro", "Operasi Campuran Perkalian & Penjumlahan", 14, EnvironmentTheme.METRO_TUNNEL, 5005L, ThemeSpec(-0.1f, -0.9f, -0.2f, CelestialBody.NONE)),
+        LevelSpec(6, "Level 6: Lab Rahasia", "Persamaan Sederhana (Mencari X)", 16, EnvironmentTheme.SECRET_LAB, 6006L, ThemeSpec(-0.6f, -0.8f, -0.1f, CelestialBody.NONE)),
+        LevelSpec(7, "Level 7: Gereja Tua", "Perkalian Dua Digit Sederhana", 18, EnvironmentTheme.DARK_CATACOMBS, 7007L, ThemeSpec(-0.2f, -0.5f, -0.2f, CelestialBody.BLOOD_MOON)),
+        LevelSpec(8, "Level 8: Pelabuhan", "Pembagian & Penjumlahan Campuran", 20, EnvironmentTheme.MILITARY_BASE, 8008L, ThemeSpec(-0.4f, -0.8f, -0.4f, CelestialBody.MOON_FULL)),
+        LevelSpec(9, "Level 9: Kota Hancur", "Persamaan Dua Langkah", 22, EnvironmentTheme.RUINED_MALL, 9009L, ThemeSpec(-0.3f, -0.7f, -0.5f, CelestialBody.MOON_CRESCENT)),
+        LevelSpec(10, "Level 10: Bunker", "Ujian Akhir Matematika Dead Zone", 25, EnvironmentTheme.BOSS_CITADEL, 1010L, ThemeSpec(-0.5f, -0.9f, -0.5f, CelestialBody.BLOOD_MOON))
     )
 
     data class LevelInfo(

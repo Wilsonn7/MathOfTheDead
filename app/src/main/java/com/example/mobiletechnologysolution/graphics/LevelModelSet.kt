@@ -86,7 +86,7 @@ object LevelModelSet {
             7 -> "models/graveyard/"
             8 -> "models/harbor/"
             9 -> "models/ruined_city/"
-            10 -> "models/scifi/"
+            10 -> "models/bunker/"
             else -> "models/suburban/"
         }
     }
@@ -220,8 +220,10 @@ object LevelModelSet {
 
             // Level 10: Boss Citadel (Bunker Interior)
             10 -> listOf(
-                ModelSpec("altar.glb", PropCategory.INTERIOR_MODULE, 2.0f, 2.5f, 3.5f),
-                ModelSpec("torch-brazier.glb", PropCategory.INTERIOR_MODULE, 2.5f, 2.2f, 3.5f)
+                // models/bunker/ (Kenney Modular Space Kit). The old list pointed at models/scifi/altar.glb and
+                // torch-brazier.glb, which do not exist, so level 10 always fell back to legacy props.
+                ModelSpec("gate-door.glb", PropCategory.INTERIOR_MODULE, 1.5f, 2.6f, 3.2f, maxTargetHeightMeters = 2.6f),
+                ModelSpec("gate.glb", PropCategory.INTERIOR_MODULE, 1.5f, 2.6f, 3.2f, maxTargetHeightMeters = 2.6f)
             )
 
             else -> listOf(

@@ -147,7 +147,7 @@ class LevelSelectScreen(game: MathOfTheDeadGame) : BaseScreen(game) {
             titleLabel.setAlignment(Align.center)
 
             // Topic Label with text wrapping & alignment
-            val topicText = info.title.substringAfter(": ")
+            val topicText = info.topic
             val topicLabel = Label(topicText, game.uiStyleFactory.skin)
             topicLabel.setFontScale(0.85f)
             topicLabel.setColor(0.7f, 0.9f, 1.0f, 1.0f)

@@ -1,6 +1,7 @@
 package com.example.mobiletechnologysolution.ui
 
 import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.Stage
@@ -47,7 +48,16 @@ class HUDOverlay(
 
     private val glbDebugLabel = Label("", skin)
 
+    private var vignetteTexture: Texture? = null
+    /** Full-screen red edge flash shown when the player takes damage. */
+    private val damageVignette: Image = createVignetteTexture()?.let { Image(it) } ?: Image()
+
     init {
+        damageVignette.setFillParent(true)
+        damageVignette.touchable = com.badlogic.gdx.scenes.scene2d.Touchable.disabled
+        damageVignette.color.a = 0f
+        stage.addActor(damageVignette)
+
         val rootTable = Table()
         rootTable.setFillParent(true)
 
@@ -174,6 +184,56 @@ class HUDOverlay(
         shakeTimer = 0.35f
     }
 
+    /**
+     * Advances damage flash, shake and level-title fade. Does not act the stage
+     * (GameScreen calls stage.act itself), so it is safe to call once per frame.
+     */
+    fun tickEffects(delta: Float) {
+        if (flashTimer > 0f) {
+            flashTimer = (flashTimer - delta).coerceAtLeast(0f)
+        }
+        damageVignette.color.a = (flashTimer / 0.4f).coerceIn(0f, 1f)
+        if (shakeTimer > 0f) {
+            shakeTimer -= delta
+            shakeX = (Math.random().toFloat() * 2f - 1f) * 12f * (shakeTimer / 0.35f)
+            shakeY = (Math.random().toFloat() * 2f - 1f) * 12f * (shakeTimer / 0.35f)
+        } else {
+            shakeX = 0f
+            shakeY = 0f
+        }
+        if (levelTitleAlphaTimer > 0f) {
+            levelTitleAlphaTimer -= delta
+            if (levelTitleAlphaTimer <= 1.0f) {
+                val alpha = (levelTitleAlphaTimer / 1.0f).coerceIn(0f, 1f)
+                val baseCol = currentTheme?.primaryAccent ?: Color.WHITE
+                levelTitleLabel.setColor(baseCol.r, baseCol.g, baseCol.b, alpha)
+            }
+        }
+    }
+
+    private fun createVignetteTexture(): Texture? {
+        if (com.badlogic.gdx.Gdx.gl == null) return null // headless unit tests
+        val size = 128
+        val pixmap = com.badlogic.gdx.graphics.Pixmap(size, size, com.badlogic.gdx.graphics.Pixmap.Format.RGBA8888)
+        pixmap.blending = com.badlogic.gdx.graphics.Pixmap.Blending.None
+        val c = (size - 1) / 2f
+        for (y in 0 until size) {
+            for (x in 0 until size) {
+                val dx = (x - c) / c
+                val dy = (y - c) / c
+                val d = Math.sqrt((dx * dx + dy * dy).toDouble()).toFloat()
+                val t = ((d - 0.55f) / 0.5f).coerceIn(0f, 1f)
+                pixmap.setColor(1f, 0.16f, 0.16f, t * t * 0.85f)
+                pixmap.drawPixel(x, y)
+            }
+        }
+        val tex = Texture(pixmap)
+        tex.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
+        pixmap.dispose()
+        vignetteTexture = tex
+        return tex
+    }
+
     fun update(delta: Float) {
         if (flashTimer > 0f) {
             flashTimer -= delta
@@ -201,5 +261,10 @@ class HUDOverlay(
 
     fun draw() {
         stage.draw()
+    }
+
+    fun dispose() {
+        vignetteTexture?.dispose()
+        vignetteTexture = null
     }
 }

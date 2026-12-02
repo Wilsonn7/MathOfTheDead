@@ -54,6 +54,13 @@ class GameScreen(
     val levelSource: LevelSource = LevelSource.BuiltIn(levelNumber)
 ) : BaseScreen(game) {
 
+    companion object {
+        /** How long the solved question stays on screen (with the correct-answer feedback) before it hides. */
+        const val CORRECT_FEEDBACK_HOLD_SECONDS = 0.6f
+        /** How long the wrong-answer feedback shows before the answer box is cleared. */
+        const val WRONG_FEEDBACK_SECONDS = 0.7f
+    }
+
     enum class PointerOwner {
         NONE,
         JOYSTICK,
@@ -105,7 +112,11 @@ class GameScreen(
     private var totalAnswersAttempted: Int = 0
     private var correctAnswersCount: Int = 0
     private var elapsedTimeSeconds: Float = 0f
+    // Feedback timers (UI only, no gameplay change):
+    // wrongFeedbackTimer > 0 = wrong-answer flash showing, answer is cleared when it reaches 0.
+    // correctHideTimer > 0 = correct-answer panel held on screen, hidden when it reaches 0.
     private var wrongFeedbackTimer: Float = 0f
+    private var correctHideTimer: Float = 0f
     private var spawnTimer: Float = 0f
     private var spawnDistanceTraveled: Float = 0f
 
@@ -355,6 +366,7 @@ class GameScreen(
         correctAnswersCount = 0
         elapsedTimeSeconds = 0f
         wrongFeedbackTimer = 0f
+        correctHideTimer = 0f
         spawnTimer = 0f
         spawnDistanceTraveled = 0f
 
@@ -517,7 +529,9 @@ class GameScreen(
 
                 spawnTimer += clampedDelta
                 particleSystem.update(clampedDelta)
+                updateFeedbackTimers(clampedDelta)
             }
+            hudOverlay.tickEffects(clampedDelta)
 
             setupUILayout()
 
@@ -573,6 +587,8 @@ class GameScreen(
                 if (distToActiveZombie <= GameConfig.ZOMBIE_TRIGGER_RADIUS && !inEncounterMode) {
                     inEncounterMode = true
                     activeZombie.triggerEncounter()
+                    correctHideTimer = 0f
+                    wrongFeedbackTimer = 0f
 
                     fppCamera.lookAtTarget(activeZombie.position.x, activeZombie.position.y + 1.5f, activeZombie.position.z)
 
@@ -664,6 +680,8 @@ class GameScreen(
         val typedAnswerStr = mathTerminal.currentTypedString
 
         if (typedAnswerStr.isBlank() || typedAnswerStr == "-") return
+        // Ignore re-submits while the wrong-answer feedback is still on screen (prevents double HP loss from a double tap)
+        if (wrongFeedbackTimer > 0f) return
 
         totalAnswersAttempted++
         val typedInt = typedAnswerStr.toIntOrNull()
@@ -678,10 +696,10 @@ class GameScreen(
             activeZombie.triggerDeath()
             particleSystem.spawnBurst(activeZombie.position.x, activeZombie.position.y + 1.2f, activeZombie.position.z, activeZombie.type.skinColor, 25)
 
-            mathTerminal.table.isVisible = false
+            // Keep the panel visible (input disabled) so the player sees the "correct" feedback, then hide it.
             mathTerminal.table.touchable = Touchable.disabled
-            numpad.table.isVisible = false
             numpad.table.touchable = Touchable.disabled
+            correctHideTimer = CORRECT_FEEDBACK_HOLD_SECONDS
             inEncounterMode = false
 
             activeZombieIndex++
@@ -691,6 +709,9 @@ class GameScreen(
         } else {
             game.audioManager.playWrong()
             game.audioManager.playDamage()
+            mathTerminal.flashWrongFeedback()
+            wrongFeedbackTimer = WRONG_FEEDBACK_SECONDS
+            try { Gdx.input.vibrate(60) } catch (_: Throwable) {}
 
             if (AdminConfig.godMode) {
                 hudOverlay.triggerDamageFlash()
@@ -727,8 +748,35 @@ class GameScreen(
         hudOverlay.updateZombieCount(remainingZombies, activeZombieCount)
     }
 
+    private fun updateFeedbackTimers(delta: Float) {
+        if (correctHideTimer > 0f) {
+            correctHideTimer -= delta
+            if (correctHideTimer <= 0f) {
+                correctHideTimer = 0f
+                if (!inEncounterMode) hideEncounterUi()
+            }
+        }
+        if (wrongFeedbackTimer > 0f) {
+            wrongFeedbackTimer -= delta
+            if (wrongFeedbackTimer <= 0f) {
+                wrongFeedbackTimer = 0f
+                if (inEncounterMode && !isGameOver) mathTerminal.clearAnswer()
+            }
+        }
+    }
+
+    private fun hideEncounterUi() {
+        correctHideTimer = 0f
+        wrongFeedbackTimer = 0f
+        mathTerminal.table.isVisible = false
+        mathTerminal.table.touchable = Touchable.disabled
+        numpad.table.isVisible = false
+        numpad.table.touchable = Touchable.disabled
+    }
+
     private fun triggerGameOver() {
         isGameOver = true
+        hideEncounterUi()
         diedDialog = YouDiedScreen(
             skin = game.uiStyleFactory.skin,
             onRespawn = {
@@ -828,6 +876,7 @@ class GameScreen(
 
     override fun dispose() {
         particleSystem.dispose()
+        hudOverlay.dispose()
         worldBuilder.dispose()
         zombieFactory.dispose()
         shapeRenderer.dispose()

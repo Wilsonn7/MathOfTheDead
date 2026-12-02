@@ -236,7 +236,7 @@ class CreateCustomLevelScreen(
         mapGridTable.defaults().pad(3f).fillX()
 
         val themes = listOf(
-            1 to "Suburban",
+            1 to "Perumahan",
             2 to "Rumah Sakit",
             3 to "Gudang",
             4 to "Hutan",
